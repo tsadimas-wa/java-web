@@ -622,6 +622,33 @@ response.sendRedirect(request.getContextPath() + "/students");
 - **`${error}`**: το attribute που έβαλε ο controller. Υπάρχει μόνο όταν ο έλεγχος αποτύχει.
 - **`${param.name}`**: η τιμή που είχε στείλει ο χρήστης. Αν η φόρμα ξαναεμφανιστεί με λάθος, τα πεδία
   κρατούν ό,τι είχε γράψει.
+
+  Περισσότερα για το `param`:
+
+  - **Τι είναι:** ένα **implicit object** της EL, δηλαδή μια μεταβλητή που υπάρχει σε κάθε JSP χωρίς να τη δηλώσουμε.
+    Είναι ένα `Map` με τις **parameters του τρέχοντος request**: κλειδί το όνομα του πεδίου, τιμή αυτό που έστειλε ο
+    browser (πάντα `String`). Το `${param.name}` είναι το ίδιο με το `request.getParameter("name")` του controller.
+  - **Από πού έρχεται:** από τον **browser**. Όταν ο χρήστης πατήσει «Αποθήκευση», ο browser μαζεύει κάθε
+    `<input>` της φόρμας και στέλνει ζευγάρια `name=τιμή`, με όνομα αυτό του attribute **`name="..."`** (όχι του
+    `id`). Με `method="post"` πάνε στο σώμα του request, με GET μετά το `?` στο URL:
+
+    ```
+    POST /studentlab/students/new
+
+    name=Maria&surname=Papadopoulou&email=maria%40example.com
+    ```
+
+    Ο Tomcat τα διαβάζει και τα βάζει στο `request`, απ' όπου τα παίρνουν τόσο το `getParameter` όσο και το `${param...}`.
+  - **Γιατί είναι ακόμη εκεί στη JSP:** ο controller κάνει **forward** στη JSP, και το forward συνεχίζει το **ίδιο**
+    request. Οπότε η JSP βλέπει τις parameters του POST. Μετά από **redirect** ο browser κάνει νέο request και οι
+    parameters χάνονται.
+  - **Την πρώτη φορά** (GET `/students/new`) δεν έχει σταλεί καμία φόρμα, οπότε το `${param.name}` δεν υπάρχει. Η EL
+    γράφει τότε κενό κείμενο (όχι `null`), και τα πεδία εμφανίζονται άδεια.
+  - **`param` ή attribute;** Το `${param.name}` το έστειλε ο **χρήστης**. Το `${error}` (χωρίς πρόθεμα) είναι
+    **attribute** που έβαλε ο **controller** με `request.setAttribute(...)`. Οι parameters είναι μόνο για ανάγνωση: ο
+    controller δεν μπορεί να αλλάξει μια parameter, μόνο να βάλει attributes.
+  - Για πεδία με **πολλές τιμές** (π.χ. πολλά checkboxes με το ίδιο `name`) υπάρχει το **`${paramValues.name}`**, που
+    δίνει πίνακα `String[]`, όπως το `request.getParameterValues("name")`.
 - **`<c:out value="..."/>`**: γράφει την τιμή στη σελίδα με **escaping**: τους ειδικούς χαρακτήρες της HTML τους
   μετατρέπει σε entities, ώστε ο browser να τους δείξει ως κείμενο και να μην τους εκτελέσει ως κώδικα:
 
@@ -1385,6 +1412,38 @@ public class StudentRepository {
   **`Integer`** και όχι `int`, γιατί ένα `int` δεν μπορεί να είναι `null`. Το `am == null ? 0 : am` δίνει στη `Student`
   έναν «άκυρο» ΑΜ, που η `validate()` θα απορρίψει με το κατάλληλο μήνυμα.
 
+> **`int` ή `Integer`;** Το **`int`** είναι **primitive** τύπος: η μεταβλητή κρατά κατευθείαν την τιμή (32 bit). Το
+> **`Integer`** είναι **κλάση** (wrapper class): η μεταβλητή κρατά μια αναφορά σε ένα αντικείμενο που περιέχει έναν
+> `int`. Οι βασικές διαφορές:
+>
+> | | `int` | `Integer` |
+> |---|---|---|
+> | Τι είναι | primitive τιμή | αντικείμενο (αναφορά) |
+> | Μπορεί να είναι `null`; | όχι | ναι |
+> | Αρχική τιμή ως πεδίο κλάσης | `0` | `null` |
+> | Μέσα σε collections (`List`, `Map`) | δεν επιτρέπεται (`List<int>` ✗) | ναι (`List<Integer>`) |
+> | Σύγκριση τιμών | `==` | `equals` |
+> | Μέθοδοι | καμία | π.χ. `Integer.parseInt`, `Integer.MAX_VALUE`, `compareTo` |
+>
+> Η Java μετατρέπει αυτόματα από τον έναν τύπο στον άλλο: **autoboxing** (`int` → `Integer`) και **unboxing**
+> (`Integer` → `int`). Γι' αυτό το `am == null ? 0 : am` δίνει `int` στη `Student` χωρίς να γράψουμε τίποτα άλλο.
+> Δύο παγίδες:
+>
+> ```java
+> Integer a = null;
+> int b = a;              // NullPointerException: το unboxing ενός null αποτυγχάνει
+>
+> Integer x = 1000, y = 1000;
+> System.out.println(x == y);       // false: δύο διαφορετικά αντικείμενα
+> System.out.println(x.equals(y));  // true: ίδια τιμή
+> ```
+>
+> (Για μικρές τιμές, από `-128` έως `127`, το `x == y` «τυχαίνει» να δίνει `true`, γιατί η Java ξαναχρησιμοποιεί τα
+> ίδια αντικείμενα. Μην βασίζεστε σε αυτό: για `Integer` πάντα `equals`.)
+>
+> **Κανόνας:** χρησιμοποιούμε `int` όταν η τιμή υπάρχει πάντα, και `Integer` όταν χρειαζόμαστε το `null` για να πούμε
+> «δεν υπάρχει τιμή» (όπως εδώ, ή στον βαθμό της ενότητας 16) ή όταν η τιμή μπαίνει σε collection.
+
 Ο έλεγχος για διπλό ΑΜ μπαίνει στον **controller** και όχι στη `validate()`, γιατί χρειάζεται το repository: μια
 μεμονωμένη `Student` δεν ξέρει ποιοι άλλοι φοιτητές υπάρχουν. Το `!errors.containsKey("am")` αποφεύγει να ψάξουμε
 στο repository όταν ο ΑΜ είναι ήδη λάθος (π.χ. δεν είναι αριθμός).
@@ -1481,9 +1540,34 @@ public class StudentViewController extends HttpServlet {
   στο 15.2.
 - Αν το URL είναι σκέτο `/students/`, δεν περισσεύει τίποτα μετά το `/students` και το `getPathInfo()` μπορεί να
   επιστρέψει `null`. Τότε το `amText` είναι `null` και η `parseIntOrNull` επιστρέφει κι αυτή `null`.
-- Αν το URL είναι `/students/abc` ή `/students/21390001/x`, η `parseInt` πετάει `NumberFormatException` και
-  παίρνουμε `null`. Σε όλες αυτές τις περιπτώσεις, όπως και όταν ο αριθμός δεν ανήκει σε κανέναν φοιτητή,
+- Αν το URL είναι `/students/abc`, η `parseInt` πετάει `NumberFormatException` και παίρνουμε `null`. Σε όλες αυτές τις περιπτώσεις, όπως και όταν ο αριθμός δεν ανήκει σε κανέναν φοιτητή,
   απαντάμε με **404** (`response.sendError`).
+
+> **Μόνο μία τιμή ανάμεσα σε `/`;** Όχι. Η `getServletPath()` δεν δίνει καμία τιμή του χρήστη: δίνει πάντα το κομμάτι
+> που ταίριαξε με το mapping (`/students`). Η `getPathInfo()` δίνει **όλο** το υπόλοιπο, όσα κομμάτια κι αν έχει. Για
+> το `/students/21390001/grades/3`:
+>
+> | Μέθοδος            | Τιμή                 |
+> |--------------------|----------------------|
+> | `getServletPath()` | `/students`          |
+> | `getPathInfo()`    | `/21390001/grades/3` |
+>
+> Αν χρειαζόμαστε κάθε κομμάτι χωριστά, το «σπάμε» μόνοι μας με `split`:
+>
+> ```java
+> String[] parts = request.getPathInfo().substring(1).split("/");   // ["21390001", "grades", "3"]
+> Integer am    = parseIntOrNull(parts[0]);
+> String  sub   = parts.length > 1 ? parts[1] : null;                  // "grades"
+> Integer grade = parts.length > 2 ? parseIntOrNull(parts[2]) : null;  // 3
+> ```
+>
+> Ο δικός μας controller δέχεται επίτηδες **ένα** μόνο κομμάτι, γι' αυτό το `/students/21390001/x` δίνει 404: η
+> `parseInt` αποτυγχάνει στο `"21390001/x"`. Δύο ακόμη σημεία:
+>
+> - Το `*` επιτρέπεται **μόνο στο τέλος**. Υπάρχουν τρία είδη mapping: ακριβές (`/students/new`), πρόθεμα
+>   (`/students/*`) και κατάληξη (`*.do`). Δεν γράφεται `@WebServlet("/students/*/grades")` ούτε `"/students/{am}"`.
+> - Σε **ακριβές** mapping, π.χ. `@WebServlet("/students/new")`, η `getServletPath()` δίνει όλο το `/students/new`
+>   και η `getPathInfo()` δίνει `null`.
 
 > **Δεν «κλέβει» το `/students/*` τα υπόλοιπα URLs;** Το `/students/*` ταιριάζει και με το `/students/new` και με το
 > `/students`. Ο Tomcat όμως διαλέγει πάντα το **πιο συγκεκριμένο** mapping: ένα **ακριβές** URL (`/students`,
@@ -1715,6 +1799,27 @@ public class StudentEditController extends HttpServlet {
   απευθείας τον `existing` και ο έλεγχος αποτύγχανε, τα λάθος στοιχεία θα είχαν ήδη «περάσει» στη λίστα.
 - Και στις δύο περιπτώσεις που δείχνουμε τη φόρμα βάζουμε ένα attribute **`student`**: στο GET τον αποθηκευμένο φοιτητή,
   στο POST με λάθη ό,τι έγραψε ο χρήστης. Έτσι η JSP διαβάζει πάντα από το ίδιο σημείο.
+
+> **Τι περιέχει το `request` που περνάμε στη `findStudent`;** Είναι το **ίδιο** αντικείμενο `HttpServletRequest`
+> που έδωσε ο Tomcat στη `doGet` ή στη `doPost`. Δεν είναι αντίγραφο: η `findStudent(request)` απλώς περνάει
+> την αναφορά παρακάτω. Για κάθε request που φτάνει, ο Tomcat φτιάχνει ένα νέο τέτοιο αντικείμενο και βάζει μέσα
+> **ό,τι έστειλε ο browser**:
+>
+> | Τι περιέχει                         | Πώς το διαβάζουμε                                        | Παράδειγμα                   |
+> |-------------------------------------|----------------------------------------------------------|------------------------------|
+> | τη μέθοδο HTTP                      | `getMethod()`                                            | `"GET"`, `"POST"`            |
+> | τα κομμάτια του URL                 | `getContextPath()`, `getServletPath()`, `getPathInfo()`  | `/studentlab`, `/students/edit`, `null` |
+> | τις parameters (query string + φόρμα) | `getParameter("am")`                                   | `"21390001"`                 |
+> | τα headers                          | `getHeader("User-Agent")`                                | `"Mozilla/5.0 ..."`          |
+> | τα cookies και το session           | `getCookies()`, `getSession()`                           |                              |
+> | τα **attributes** (όχι από τον browser) | `getAttribute(...)` / `setAttribute(...)`            | το `errors`, το `student`    |
+>
+> Τα attributes είναι η μόνη «θέση» που γράφει ο **δικός μας κώδικας**. Όλα τα άλλα είναι μόνο για ανάγνωση.
+>
+> Η `findStudent` χρησιμοποιεί ένα μόνο από αυτά: εδώ την `getParameter("am")`, και στον `StudentViewController`
+> (ενότητα 16.4) την `getPathInfo()`. Της δίνουμε όλο το `request` και όχι κατευθείαν ένα `String`, ώστε η ίδια
+> να αποφασίζει **από πού** θα διαβάσει τον ΑΜ. Αν αλλάξει ο τρόπος που έρχεται ο ΑΜ (π.χ. από query parameter σε
+> path), αλλάζει μόνο η `findStudent` και όχι η `doGet` ή η `doPost`.
 
 > **Γιατί η `Student` δεν έχει setters;**
 >
