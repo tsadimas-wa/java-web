@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800"
+     font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif">
+  <title>Πώς η DatabaseConnection βρίσκει το DataSource</title>
+  <defs>
+    <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d35400"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/>
+    </marker>
+    <marker id="arrK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="800" fill="#fff"/>
+
+  <!-- Ζώνες: εφαρμογή / Tomcat -->
+  <rect x="12" y="12" width="976" height="378" rx="14" fill="#eef5fc" stroke="#9cc3e6" stroke-width="1.5"/>
+  <text x="30" y="40" font-size="15" font-weight="bold" fill="#2e6da4">ΤΟ PROJECT (η εφαρμογή, μπαίνει στο .war και στο git)</text>
+  <rect x="12" y="404" width="976" height="384" rx="14" fill="#f5eefa" stroke="#c9a8de" stroke-width="1.5"/>
+  <text x="30" y="432" font-size="15" font-weight="bold" fill="#7d3c98">Ο TOMCAT (ο server, εκτός project)</text>
+
+  <!-- ===== 1. DatabaseConnection.java ===== -->
+  <g>
+    <rect x="30" y="54" width="640" height="104" rx="8" fill="#fff" stroke="#2e6da4" stroke-width="2"/>
+    <path d="M30,62 a8,8 0 0 1 8,-8 h624 a8,8 0 0 1 8,8 v24 h-640 z" fill="#2e6da4"/>
+    <text x="44" y="77" font-size="15" font-weight="bold" fill="#fff">DatabaseConnection.java</text>
+    <g font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="17" fill="#222">
+      <text x="48" y="118">new InitialContext()</text>
+      <text x="68" y="142">.lookup("<tspan fill="#888">java:comp/env/</tspan><tspan fill="#d35400" font-weight="bold">jdbc/studentlab</tspan>")</text>
+    </g>
+  </g>
+  <g font-size="14" fill="#333">
+    <text x="700" y="80" font-weight="bold" fill="#2e6da4">Στο πρώτο request</text>
+    <text x="700" y="102">«Στον χώρο της εφαρμογής</text>
+    <text x="700" y="121">(<tspan fill="#888" font-family="monospace">java:comp/env</tspan>), δώσε μου</text>
+    <text x="700" y="140">το <tspan fill="#d35400" font-weight="bold" font-family="monospace">jdbc/studentlab</tspan>.»</text>
+  </g>
+
+  <!-- βέλος 1 → 2 -->
+  <line x1="300" y1="160" x2="300" y2="214" stroke="#d35400" stroke-width="3" marker-end="url(#arrO)"/>
+  <text x="314" y="192" font-size="14" fill="#d35400" font-weight="bold">ίδιο με το name του &lt;ResourceLink&gt;</text>
+
+  <!-- ===== 2. context.xml ===== -->
+  <g>
+    <rect x="30" y="218" width="640" height="150" rx="8" fill="#fff" stroke="#2e6da4" stroke-width="2"/>
+    <path d="M30,226 a8,8 0 0 1 8,-8 h624 a8,8 0 0 1 8,8 v24 h-640 z" fill="#2e6da4"/>
+    <text x="44" y="241" font-size="15" font-weight="bold" fill="#fff">src/main/webapp/META-INF/context.xml</text>
+    <g font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="17" fill="#222">
+      <text x="48" y="282">&lt;ResourceLink</text>
+      <text x="89" y="306">name="<tspan fill="#d35400" font-weight="bold">jdbc/studentlab</tspan>"</text>
+      <text x="89" y="330">global="<tspan fill="#1e8449" font-weight="bold">jdbc/studentlab</tspan>"</text>
+      <text x="89" y="354">type="javax.sql.DataSource"/&gt;</text>
+    </g>
+  </g>
+  <g font-size="14" fill="#333">
+    <text x="700" y="244" font-weight="bold" fill="#2e6da4">Όταν ξεκινά η εφαρμογή</text>
+    <text x="700" y="263" fill="#666">(deploy, Run)</text>
+    <text x="700" y="288">«Στον χώρο της εφαρμογής,</text>
+    <text x="700" y="307">με όνομα <tspan fill="#d35400" font-weight="bold">name</tspan>, βάλε το</text>
+    <text x="700" y="326">resource του Tomcat με</text>
+    <text x="700" y="345">όνομα <tspan fill="#1e8449" font-weight="bold">global</tspan>.» Χωρίς κωδικό.</text>
+  </g>
+
+  <!-- βέλος 2 → 3 (περνά από τη μία ζώνη στην άλλη) -->
+  <line x1="300" y1="370" x2="300" y2="462" stroke="#1e8449" stroke-width="3" marker-end="url(#arrG)"/>
+  <text x="314" y="452" font-size="14" fill="#1e8449" font-weight="bold">ίδιο με το name του &lt;Resource&gt;</text>
+
+  <!-- ===== 3. server.xml ===== -->
+  <g>
+    <rect x="30" y="466" width="640" height="174" rx="8" fill="#fff" stroke="#7d3c98" stroke-width="2"/>
+    <path d="M30,474 a8,8 0 0 1 8,-8 h624 a8,8 0 0 1 8,8 v24 h-640 z" fill="#7d3c98"/>
+    <text x="44" y="489" font-size="15" font-weight="bold" fill="#fff">conf/server.xml  ›  &lt;GlobalNamingResources&gt;</text>
+    <g font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" font-size="17" fill="#222">
+      <text x="48" y="530">&lt;Resource</text>
+      <text x="89" y="554">name="<tspan fill="#1e8449" font-weight="bold">jdbc/studentlab</tspan>"</text>
+      <text x="89" y="578">url="jdbc:mysql://localhost:3306/studentlab?…"</text>
+      <text x="89" y="602">username="studentlab" password="studentlab123"</text>
+      <text x="89" y="626">maxTotal="10" maxIdle="5" … /&gt;</text>
+    </g>
+  </g>
+  <g font-size="14" fill="#333">
+    <text x="700" y="492" font-weight="bold" fill="#7d3c98">Όταν ξεκινά ο Tomcat</text>
+    <text x="700" y="511" fill="#666">(μόνο τότε: γι' αυτό χρειάζεται Restart)</text>
+    <text x="700" y="536">Φτιάχνει το pool και το</text>
+    <text x="700" y="555">καταχωρεί στον global</text>
+    <text x="700" y="574">κατάλογο με όνομα <tspan fill="#1e8449" font-weight="bold">name</tspan>.</text>
+    <text x="700" y="599">Εδώ, και μόνο εδώ, είναι</text>
+    <text x="700" y="618">το URL και ο <tspan font-weight="bold">κωδικός</tspan>.</text>
+  </g>
+
+  <!-- βέλος 3 → pool -->
+  <line x1="300" y1="642" x2="300" y2="684" stroke="#444" stroke-width="3" marker-end="url(#arrK)"/>
+  <text x="314" y="668" font-size="14" fill="#444">ο Tomcat φτιάχνει</text>
+
+  <!-- ===== Pool ===== -->
+  <rect x="150" y="688" width="300" height="80" rx="10" fill="#fff" stroke="#444" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="300" y="710" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">pool (DataSource)</text>
+  <g stroke="#444" stroke-width="1.5">
+    <rect x="160" y="724" width="64" height="30" rx="5" fill="#27ae60"/>
+    <rect x="230" y="724" width="64" height="30" rx="5" fill="#c0392b"/>
+    <rect x="300" y="724" width="64" height="30" rx="5" fill="#27ae60"/>
+    <rect x="370" y="724" width="64" height="30" rx="5" fill="#c0392b"/>
+  </g>
+  <g font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">
+    <text x="192" y="743">ελεύθερη</text><text x="262" y="743">σε χρήση</text><text x="332" y="743">ελεύθερη</text><text x="402" y="743">σε χρήση</text>
+  </g>
+
+  <!-- pool → MySQL -->
+  <line x1="452" y1="728" x2="566" y2="728" stroke="#444" stroke-width="3" marker-end="url(#arrK)"/>
+  <text x="508" y="718" text-anchor="middle" font-size="13" fill="#444">συνδέσεις</text>
+  <g stroke="#444" stroke-width="2">
+    <path d="M572,706 v52 a46,12 0 0 0 92,0 v-52" fill="#f4d35e"/>
+    <ellipse cx="618" cy="706" rx="46" ry="12" fill="#f7e08a"/>
+  </g>
+  <text x="618" y="742" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">MySQL</text>
+
+  <!-- Υπόμνημα -->
+  <g font-size="14" fill="#333">
+    <rect x="700" y="690" width="16" height="16" rx="3" fill="#d35400"/>
+    <text x="724" y="703">όνομα στον χώρο της εφαρμογής</text>
+    <rect x="700" y="716" width="16" height="16" rx="3" fill="#1e8449"/>
+    <text x="724" y="729">όνομα στον κατάλογο του Tomcat</text>
+    <text x="700" y="760" fill="#666">Τα χρωματιστά ονόματα πρέπει να</text>
+    <text x="700" y="778" fill="#666">ταιριάζουν ακριβώς, ανά δύο.</text>
+  </g>
+</svg>

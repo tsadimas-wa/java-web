@@ -1595,6 +1595,36 @@ public class DatabaseConnection {
 }
 ```
 
+**Πώς η `DatabaseConnection` βρίσκει το pool.** Το `lookup` δεν διαβάζει κανένα αρχείο. Ρωτά τον κατάλογο JNDI
+(7.3), και τον κατάλογο τον έχει γεμίσει ο Tomcat από δύο αρχεία. Το **όνομα** `jdbc/studentlab` είναι ο «κρίκος»
+που τα δένει:
+
+![Η DatabaseConnection κάνει lookup του java:comp/env/jdbc/studentlab. Το name του ResourceLink στο context.xml ταιριάζει με το lookup, το global του ταιριάζει με το name του Resource στο server.xml του Tomcat, και ο Tomcat φτιάχνει από αυτό το pool συνδέσεων προς τη MySQL](images/lab-db-datasource-lookup.svg)
+
+Βήμα‑βήμα, τι γίνεται και **πότε**:
+
+1. **Όταν ξεκινά ο Tomcat**, διαβάζει το `server.xml` και καταχωρεί στον **global** κατάλογό του ένα `DataSource`
+   με όνομα `jdbc/studentlab`. Ο global κατάλογος ανήκει στον Tomcat και δεν τον βλέπει απευθείας καμία εφαρμογή.
+2. **Όταν ξεκινά η εφαρμογή** (deploy, Run), ο Tomcat διαβάζει το `context.xml` της. Το `<ResourceLink>` λέει: «στον
+   ιδιωτικό χώρο αυτής της εφαρμογής (`java:comp/env`), κάτω από το όνομα `name`, βάλε το global resource με όνομα
+   `global`».
+3. **Στο πρώτο request**, η `getDataSource()` κάνει `lookup("java:comp/env/jdbc/studentlab")`: «στον χώρο της
+   εφαρμογής, δώσε μου το `jdbc/studentlab`». Παίρνει το `DataSource` του βήματος 1 και το κρατά στο πεδίο
+   `dataSource`.
+4. **Σε κάθε `getConnection()`** μετά, η `DatabaseConnection` δεν ξαναρωτά το JNDI. Ζητά κατευθείαν από το
+   `DataSource` μια σύνδεση του pool.
+
+Τα ονόματα που πρέπει να ταιριάζουν **ακριβώς**:
+
+| Εδώ | πρέπει να είναι ίδιο με | Αν δεν είναι |
+|-----|------------------------|--------------|
+| το κομμάτι μετά το `java:comp/env/` στο `lookup` | το **`name`** του `<ResourceLink>` | «Δεν βρέθηκε το DataSource» |
+| το **`global`** του `<ResourceLink>` | το **`name`** του `<Resource>` στο `server.xml` | «Δεν βρέθηκε το DataSource» |
+
+Σε σύγκριση με την [ενότητα 8](#8-η-κλάση-databaseconnection): εκεί η `DatabaseConnection` έβρισκε στο JNDI τρία
+`String` (`DB_URL`, `DB_USER`, `DB_PASSWORD`) και άνοιγε μόνη της τη σύνδεση. Τώρα βρίσκει **ένα έτοιμο αντικείμενο**,
+το `DataSource`, και δεν ξέρει ούτε το URL ούτε τον κωδικό. Τα ξέρει μόνο ο Tomcat.
+
 **Τι άλλαξε:**
 
 - **Ούτε `Class.forName` ούτε `DriverManager`.** Τον driver τον φορτώνει ο Tomcat, και τη σύνδεση την ανοίγει το pool.
