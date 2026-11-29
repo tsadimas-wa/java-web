@@ -43,6 +43,7 @@
 - [10. Το StudentRepository με JDBC](#10-το-studentrepository-με-jdbc)
 - [11. Εκτέλεση και δοκιμή](#11-εκτέλεση-και-δοκιμή)
 - [12. Πώς δουλεύουν όλα μαζί](#12-πώς-δουλεύουν-όλα-μαζί)
+- [Εξάσκηση: ένα νέο πεδίο (εξάμηνο)](#εξάσκηση-ένα-νέο-πεδίο-εξάμηνο)
 - [13. Επέκταση: connection pool με DataSource](#13-επέκταση-connection-pool-με-datasource)
 - [Συχνά προβλήματα](#συχνά-προβλήματα)
 - [Ασκήσεις](#ασκήσεις)
@@ -916,12 +917,59 @@ return ps.executeUpdate() > 0;
 ### 10.6 Τι γίνεται με τα λάθη
 
 Οι μέθοδοι της JDBC πετούν **`SQLException`** όταν κάτι πάει στραβά: η βάση δεν τρέχει, λάθος κωδικός, λάθος στη
-SQL, διπλό primary key κ.λπ. Το `SQLException` είναι **checked** exception: η Java μάς υποχρεώνει ή να το πιάσουμε ή
-να το δηλώσουμε με `throws`.
+SQL, διπλό primary key κ.λπ. Το `SQLException` είναι **checked** exception.
 
-Αν το δηλώναμε (`public static void save(...) throws SQLException`), θα έπρεπε να το πιάνουν ή να το δηλώνουν
-**όλοι** οι controllers, και οι `doGet` / `doPost` επιτρέπεται να πετούν μόνο `ServletException` και `IOException`.
-Οι controllers θα άλλαζαν, ενώ θέλουμε να μείνουν ίδιοι. Γι' αυτό:
+#### Checked και unchecked exceptions
+
+Στη Java τα exceptions χωρίζονται σε δύο είδη, ανάλογα με το πού βρίσκονται στην ιεραρχία των κλάσεων:
+
+```
+Throwable
+├── Error                      (unchecked: σοβαρά λάθη της JVM, π.χ. OutOfMemoryError)
+└── Exception                  (checked)
+    ├── IOException            (checked)
+    ├── SQLException           (checked)
+    └── RuntimeException       (unchecked)
+        ├── NullPointerException
+        ├── NumberFormatException
+        └── IllegalArgumentException
+```
+
+- **Checked** είναι κάθε `Exception` που **δεν** είναι `RuntimeException`. Τα ελέγχει ο **compiler**: αν μια μέθοδος
+  μπορεί να πετάξει checked exception, ο κώδικας που την καλεί **δεν κάνει compile** αν δεν κάνει ένα από τα δύο:
+  - να το **πιάσει** με `try` / `catch`, ή
+  - να το **δηλώσει** με `throws` στην υπογραφή του, ώστε να το χειριστεί αυτός που τον καλεί.
+
+  Είναι λάθη που **δεν** οφείλονται σε bug του κώδικά μας αλλά στον «έξω κόσμο»: το δίκτυο, ο δίσκος, η βάση. Η Java
+  μας αναγκάζει να σκεφτούμε τι θα γίνει αν συμβούν.
+- **Unchecked** είναι τα `RuntimeException` (και τα `Error`). Ο compiler **δεν** μας υποχρεώνει να τα πιάσουμε ή να
+  τα δηλώσουμε. Συνήθως δείχνουν **bug** (`null`, λάθος όρισμα) ή κάτι από το οποίο ο κώδικας δεν μπορεί να συνέλθει.
+  Το `NumberFormatException` που πιάνει η `parseIntOrNull` είναι unchecked: το πιάνουμε επειδή το **θέλουμε**, όχι
+  επειδή μας αναγκάζει ο compiler.
+
+#### Γιατί το τυλίγουμε σε `RuntimeException`
+
+Αν η `save` δήλωνε το λάθος (`public static void save(...) throws SQLException`), το πρόβλημα θα μεταφερόταν στους
+controllers, που καλούν τη `save`:
+
+```java
+@Override
+protected void doPost(HttpServletRequest request, HttpServletResponse response)
+        throws ServletException, IOException {        // δεν μπορούμε να προσθέσουμε SQLException εδώ
+    ...
+    StudentRepository.save(student);                   // compile error: unreported exception SQLException
+}
+```
+
+- Η `doPost` κάνει **override** τη μέθοδο της `HttpServlet`, που δηλώνει μόνο `throws ServletException, IOException`.
+  Μια μέθοδος που κάνει override **δεν** επιτρέπεται να προσθέσει νέα checked exceptions. Άρα κάθε controller θα
+  έπρεπε να γράψει δικό του `try` / `catch (SQLException e)`, σε **κάθε** `doGet` και `doPost`.
+- Και τι θα έκανε μέσα στο `catch`; Ο controller δεν μπορεί να «διορθώσει» μια βάση που έπεσε. Θα κατέληγε να το
+  ξαναπετάξει, δηλαδή να γράψει τον ίδιο κώδικα παντού.
+- Οι controllers θα έπρεπε να ξέρουν ότι από πίσω υπάρχει **JDBC**. Αν αύριο το repository διάβαζε από αρχείο ή
+  από ένα web service, θα άλλαζαν ξανά. Το `SQLException` είναι λεπτομέρεια του repository και πρέπει να μείνει εκεί.
+
+Γι' αυτό το repository το πιάνει και το τυλίγει σε unchecked exception:
 
 ```java
 } catch (SQLException e) {
@@ -929,10 +977,42 @@ SQL, διπλό primary key κ.λπ. Το `SQLException` είναι **checked** 
 }
 ```
 
-- Το **`RuntimeException`** είναι **unchecked**: δεν χρειάζεται `throws`, οπότε οι controllers δεν αλλάζουν.
-- Το αρχικό `e` περνά ως **αιτία** (cause), οπότε στο log του Tomcat φαίνεται και το πραγματικό λάθος της MySQL.
-- Αν φτάσει ως τον Tomcat, ο χρήστης βλέπει μια σελίδα **500 Internal Server Error**, και το πλήρες λάθος γράφεται
-  στο **Output** του NetBeans.
+- Το **`RuntimeException`** είναι **unchecked**: δεν χρειάζεται `throws`, οπότε οι controllers **δεν αλλάζουν
+  καθόλου** σε σχέση με το repository που κρατούσε τους φοιτητές στη μνήμη.
+- Το αρχικό `e` περνά ως **αιτία** (cause), οπότε στο log φαίνεται και το πραγματικό λάθος της MySQL (`Caused by:
+  java.sql.SQLException: ...`). Χωρίς το `e` θα βλέπαμε μόνο «Αποτυχία αποθήκευσης φοιτητή» και όχι το **γιατί**.
+- Το μήνυμα λέει **τι** προσπαθούσαμε να κάνουμε (και για ποιον ΑΜ), κάτι που το `SQLException` δεν ξέρει.
+
+#### Πώς το χειρίζεται το Servlet και ο Tomcat
+
+Ο controller δεν πιάνει το `RuntimeException`, οπότε αυτό ανεβαίνει προς τα πάνω, από μέθοδο σε μέθοδο:
+
+```
+StudentRepository.save()        throw new RuntimeException(...)
+  ↑ StudentFormController.doPost()   δεν το πιάνει: η doPost σταματά εδώ
+    ↑ HttpServlet.service()          δεν το πιάνει
+      ↑ Tomcat                       το πιάνει
+```
+
+1. Η `doPost` **σταματά** στη γραμμή της `save`. Ό,τι ακολουθεί (π.χ. το `sendRedirect`) **δεν** εκτελείται.
+2. Ο **Tomcat** πιάνει κάθε exception που βγαίνει από ένα Servlet. Γράφει στο log (στο **Output** του NetBeans)
+   ολόκληρο το stack trace, μαζί με το `Caused by` της MySQL.
+3. Στέλνει στον browser απάντηση **500 Internal Server Error**, με τη δική του σελίδα λάθους.
+4. Ο server **δεν** πέφτει. Το λάθος αφορά μόνο **αυτό** το request. Τα υπόλοιπα requests, και τα επόμενα,
+   εξυπηρετούνται κανονικά. Αν η βάση ξαναγίνει διαθέσιμη, η εφαρμογή δουλεύει ξανά χωρίς επανεκκίνηση.
+
+Η σελίδα 500 του Tomcat δείχνει το stack trace, που είναι χρήσιμο όσο αναπτύσσουμε αλλά όχι για τον τελικό χρήστη. Σε
+μια πραγματική εφαρμογή ορίζουμε στο `web.xml` μια δική μας σελίδα λάθους, **σε ένα σημείο** για όλους τους
+controllers:
+
+```xml
+<error-page>
+    <error-code>500</error-code>
+    <location>/WEB-INF/views/error.jsp</location>
+</error-page>
+```
+
+Έτσι ο χρήστης βλέπει ένα φιλικό μήνυμα, ενώ η λεπτομέρεια μένει στο log για τον προγραμματιστή.
 
 > **Γιατί όχι `return false`;** Σε πολλά παραδείγματα θα δείτε `catch (Exception e) { return false; }` ή
 > `catch (Exception e) { System.err.println(e); }` και επιστροφή μιας άδειας λίστας. Έτσι το λάθος **κρύβεται**: αν
@@ -1020,11 +1100,315 @@ SQL, διπλό primary key κ.λπ. Το `SQLException` είναι **checked** 
 
 ---
 
+## Εξάσκηση: ένα νέο πεδίο (εξάμηνο)
+
+Στην [10.8](#108-τι-δεν-άλλαξε) είδαμε ότι όταν αλλάζει ο **τρόπος αποθήκευσης**, αλλάζει μόνο το repository. Τι
+γίνεται όμως όταν αλλάζουν τα **ίδια τα δεδομένα**; Προσθέστε στον φοιτητή το **εξάμηνο** (`semester`): ένας ακέραιος
+από 1 έως 12, που τον γράφει ο χρήστης στη φόρμα καταχώρησης και στη φόρμα επεξεργασίας, και φαίνεται στη λίστα και
+στη σελίδα του φοιτητή.
+
+Κάθε αλλαγή είναι μία ή δύο γραμμές, αλλά αγγίζει **όλα τα επίπεδα**: βάση, model, repository, controllers, JSP.
+Κάντε τα βήματα με τη σειρά και ανοίξτε τη λύση κάθε βήματος μόνο αφού δοκιμάσετε.
+
+**Τι πρέπει να αλλάξει (1 εντολή SQL και 8 αρχεία):**
+
+- [ ] **Βάση**: νέα στήλη `semester` στον πίνακα `students`
+- [ ] **`Student.java`**: πεδίο, constructor, getter, κανόνας στη `validate()`
+- [ ] **`StudentRepository.java`**: `INSERT`, οι δύο `SELECT`, `UPDATE`, `toStudent`
+- [ ] **`StudentFormController.java`** και **`StudentEditController.java`**: διαβάζουν το εξάμηνο από τη φόρμα
+- [ ] **`student-form.jsp`** και **`student-edit.jsp`**: νέο πεδίο στη φόρμα
+- [ ] **`student-list.jsp`** και **`student-view.jsp`**: εμφάνιση του εξαμήνου
+
+### Βήμα 1: η στήλη στη βάση
+
+Στο `mysql>` (ή στο NetBeans), προσθέστε στον πίνακα `students` μια στήλη `semester` τύπου `INT`, **υποχρεωτική**
+(`NOT NULL`). Προσοχή: ο πίνακας έχει ήδη φοιτητές. Τι τιμή θα πάρουν αυτοί στη νέα στήλη;
+
+Υπόδειξη: `ALTER TABLE ... ADD ...` και `DEFAULT`. Ελέγξτε με `SELECT * FROM students;`.
+
+<details>
+<summary><strong>Λύση βήματος 1</strong></summary>
+
+```sql
+ALTER TABLE students ADD semester INT NOT NULL DEFAULT 1;
+
+SELECT * FROM students;
+```
+
+Οι φοιτητές που υπάρχουν ήδη παίρνουν την τιμή του **`DEFAULT`** (`1`). Χωρίς `DEFAULT`, η MySQL θα τους έβαζε την
+«κενή» τιμή του `INT`, δηλαδή `0`, που δεν είναι έγκυρο εξάμηνο: η `validate()` του βήματος 2 θα απέρριπτε κάθε
+αποθήκευση στη φόρμα επεξεργασίας τους.
+
+</details>
+
+### Βήμα 2: η Student
+
+Στη `Student`:
+
+- νέο πεδίο `int semester`,
+- νέα, **πέμπτη** παράμετρος στον constructor (μετά το `am`),
+- getter `getSemester()`,
+- κανόνας στη `validate()`: αν το εξάμηνο δεν είναι από 1 έως 12, λάθος στο κλειδί `"semester"`.
+
+Μόλις αλλάξετε τον constructor, το project **δεν κάνει compile**. Αυτό είναι χρήσιμο: τα κόκκινα σημάδια του
+NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Student`, δηλαδή τι μένει να αλλάξετε στα επόμενα βήματα. Πόσα
+είναι;
+
+<details>
+<summary><strong>Λύση βήματος 2</strong></summary>
+
+**Αρχείο:** `src/main/java/gr/uniwa/ice/studentlab/model/Student.java`, τα σημεία που αλλάζουν:
+
+```java
+    private int am;
+    private int semester;    // εξάμηνο: 1 έως 12
+
+    public Student(String name, String surname, String email, int am, int semester) {
+        this.name = name;
+        this.surname = surname;
+        this.email = email;
+        this.am = am;
+        this.semester = semester;
+    }
+
+    public int getSemester() {
+        return semester;
+    }
+```
+
+Και στη `validate()`, πριν από το `return errors;`:
+
+```java
+        if (semester < 1 || semester > 12) {
+            errors.put("semester", "Το εξάμηνο πρέπει να είναι από 1 έως 12.");
+        }
+```
+
+Τα σημεία που δεν κάνουν πλέον compile είναι **τρία**: η `toStudent` του `StudentRepository` και οι `doPost` των
+`StudentFormController` και `StudentEditController`.
+
+</details>
+
+### Βήμα 3: το StudentRepository
+
+Το εξάμηνο πρέπει να **γράφεται** στη βάση και να **διαβάζεται** από αυτήν. Ελέγξτε μία προς μία τις μεθόδους:
+
+- **`save`**: τη στήλη στο `INSERT`, ένα ακόμη `?`, ένα ακόμη `setInt`.
+- **`findAll`** και **`findByAm`**: τη στήλη στο `SELECT`. Και στις **δύο**.
+- **`update`**: τη στήλη στο `SET`. Προσοχή στη **σειρά των `?`**: ποιον αριθμό έχει τώρα το `?` του `WHERE am = ?`;
+- **`toStudent`**: διαβάζει τη στήλη και την περνά στον constructor.
+- Η `deleteByAm` δεν αλλάζει. Γιατί;
+
+<details>
+<summary><strong>Λύση βήματος 3</strong></summary>
+
+**Αρχείο:** `src/main/java/gr/uniwa/ice/studentlab/repository/StudentRepository.java`, τα σημεία που αλλάζουν:
+
+```java
+    // save
+        String sql = "INSERT INTO students (am, name, surname, email, semester) VALUES (?, ?, ?, ?, ?)";
+        ...
+            ps.setString(4, student.getEmail());
+            ps.setInt(5, student.getSemester());
+            ps.executeUpdate();
+
+    // findAll
+        String sql = "SELECT am, name, surname, email, semester FROM students ORDER BY am";
+
+    // findByAm
+        String sql = "SELECT am, name, surname, email, semester FROM students WHERE am = ?";
+
+    // update
+        String sql = "UPDATE students SET name = ?, surname = ?, email = ?, semester = ? WHERE am = ?";
+        ...
+            ps.setString(3, student.getEmail());
+            ps.setInt(4, student.getSemester());
+            ps.setInt(5, student.getAm());          // ήταν 4: το am μετακινήθηκε μία θέση
+            return ps.executeUpdate() > 0;
+
+    // toStudent
+        return new Student(
+                rs.getString("name"),
+                rs.getString("surname"),
+                rs.getString("email"),
+                rs.getInt("am"),
+                rs.getInt("semester"));
+```
+
+- Τα `?` μετράνε με τη σειρά που εμφανίζονται στην εντολή. Στο `UPDATE` το νέο `semester = ?` μπήκε **πριν** από
+  το `WHERE`, οπότε το `am` έγινε το **πέμπτο** `?`.
+- Η `deleteByAm` δεν αλλάζει, γιατί σβήνει όλη τη γραμμή με βάση μόνο τον ΑΜ. Δεν την ενδιαφέρουν οι υπόλοιπες στήλες.
+
+</details>
+
+### Βήμα 4: οι controllers
+
+Η φόρμα θα στέλνει ένα πεδίο με `name="semester"`. Στη `doPost` του **`StudentFormController`** και του
+**`StudentEditController`**, διαβάστε το και περάστε το στον constructor.
+
+Υπόδειξη: είναι **ακριβώς** η ίδια περίπτωση με τον ΑΜ στο [15.2 του lab-form](lab-form.md#152-ο-αμ-στη-φόρμα-καταχώρησης):
+έρχεται ως `String`, μπορεί να λείπει ή να μην είναι αριθμός, και ο constructor θέλει `int`. Η `parseIntOrNull`
+υπάρχει ήδη και στους δύο controllers.
+
+<details>
+<summary><strong>Λύση βήματος 4</strong></summary>
+
+**Αρχείο:** `src/main/java/gr/uniwa/ice/studentlab/controller/StudentFormController.java`, στη `doPost`:
+
+```java
+        Integer am = parseIntOrNull(request.getParameter("am"));
+        Integer semester = parseIntOrNull(request.getParameter("semester"));
+        Student student = new Student(
+                trim(request.getParameter("name")),
+                trim(request.getParameter("surname")),
+                trim(request.getParameter("email")),
+                am == null ? 0 : am,
+                semester == null ? 0 : semester);
+```
+
+**Αρχείο:** `src/main/java/gr/uniwa/ice/studentlab/controller/StudentEditController.java`, στη `doPost`:
+
+```java
+        Student existing = findStudent(request);           // όπως πριν
+        if (existing == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Δεν βρέθηκε ο φοιτητής.");
+            return;
+        }
+
+        // 1. Νέο αντικείμενο με τις τιμές της φόρμας και τον ίδιο ΑΜ
+        Integer semester = parseIntOrNull(request.getParameter("semester"));
+        Student student = new Student(
+                trim(request.getParameter("name")),
+                trim(request.getParameter("surname")),
+                trim(request.getParameter("email")),
+                existing.getAm(),
+                semester == null ? 0 : semester);
+
+        // ... έλεγχος, update και redirect όπως πριν ...
+```
+
+- Ο ΑΜ έρχεται από τον **`existing`**, τον φοιτητή που βρήκε η `findStudent` στη βάση, και όχι από τη φόρμα: είναι
+  το κλειδί και δεν αλλάζει. Το εξάμηνο, αντίθετα, έρχεται από τη **φόρμα**, όπως το όνομα, το επώνυμο και το email.
+- Η `parseIntOrNull` επιστρέφει **`Integer`**, γιατί πρέπει να μπορεί να πει «δεν είναι αριθμός» (`null`). Ο
+  constructor θέλει **`int`**, οπότε το `null` γίνεται `0`, και η `validate()` το απορρίπτει, όπως με τον ΑΜ.
+- Ο έλεγχος 1–12 **δεν** μπαίνει στον controller. Ο controller μόνο μετατρέπει το κείμενο σε αριθμό. Αν η τιμή είναι
+  σωστή, το αποφασίζει η `Student`.
+
+</details>
+
+### Βήμα 5: οι JSP
+
+- **`student-form.jsp`**: νέο `<p>` με `<label>`, `<input name="semester">` και το μήνυμα λάθους του πεδίου. Η τιμή
+  πρέπει να **μένει** στο πεδίο αν η φόρμα ξαναεμφανιστεί με λάθος.
+- **`student-edit.jsp`**: το ίδιο, αλλά η τιμή έρχεται από τον φοιτητή και όχι από τις parameters. Ποια είναι η
+  διαφορά ανάμεσα στο `${param.semester}` και στο `${student.semester}`, και ποιο χρειάζεται εδώ;
+- **`student-list.jsp`**: νέα στήλη «Εξάμηνο» (και `<th>` και `<td>`).
+- **`student-view.jsp`**: μια γραμμή «Εξάμηνο: ...».
+
+<details>
+<summary><strong>Λύση βήματος 5</strong></summary>
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/student-form.jsp`, ένα ακόμη `<p>` πριν από το κουμπί:
+
+```jsp
+        <p>
+            <label for="semester">Εξάμηνο:</label>
+            <input type="text" id="semester" name="semester" value="<c:out value='${param.semester}'/>">
+            <strong><c:out value="${errors.semester}"/></strong>
+        </p>
+```
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/student-edit.jsp`, ένα ακόμη `<p>` πριν από το κουμπί:
+
+```jsp
+        <p>
+            <label for="semester">Εξάμηνο:</label>
+            <input type="text" id="semester" name="semester"
+                   value="<c:out value='${pageContext.request.method == "POST" ? param.semester : student.semester}'/>">
+            <strong><c:out value="${errors.semester}"/></strong>
+        </p>
+```
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/student-list.jsp`, μία στήλη ακόμη στο τέλος:
+
+```jsp
+                    <th>Εξάμηνο</th>
+                    ...
+                        <td><c:out value="${student.semester}"/></td>
+```
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/student-view.jsp`, κάτω από το email:
+
+```jsp
+    <p>Εξάμηνο: <c:out value="${student.semester}"/></p>
+```
+
+- Στη φόρμα **καταχώρησης** η τιμή έρχεται από το `${param.semester}`: ό,τι έστειλε ο χρήστης στο POST.
+- Στη φόρμα **επεξεργασίας** τα άλλα πεδία παίρνουν τιμή από το `${student...}`. Για το εξάμηνο όμως αυτό δεν
+  αρκεί. Αν ο χρήστης γράψει `abc`, ο controller φτιάχνει `Student` με εξάμηνο `0` (ένα `int` δεν μπορεί να κρατήσει
+  το `abc`), και η φόρμα θα ξαναεμφανιζόταν με `0` αντί για ό,τι έγραψε. Γι' αυτό:
+  - στο **GET** (πρώτο άνοιγμα) δεν υπάρχουν parameters, οπότε δείχνουμε το `${student.semester}` από τη βάση,
+  - στο **POST** με λάθη δείχνουμε το `${param.semester}`, δηλαδή ακριβώς το κείμενο που έστειλε ο χρήστης.
+
+  Το `${pageContext.request.method}` είναι η `request.getMethod()`. Τα εξωτερικά εισαγωγικά είναι του `value="..."`
+  του `<input>`, τα μεσαία του `<c:out value='...'>`, και τα εσωτερικά (`"POST"`) της EL. Τα `name`, `surname`,
+  `email` δεν έχουν αυτό το πρόβλημα: είναι `String` και η `Student` κρατά ό,τι έγραψε ο χρήστης.
+- Το `${student.semester}` καλεί την `getSemester()`. Το όνομα μετά την τελεία είναι το όνομα του getter χωρίς το
+  `get` και με μικρό το πρώτο γράμμα.
+- Το πεδίο είναι `type="text"` και όχι `type="number" min="1" max="12"`, ώστε να μπορείτε να δοκιμάσετε τον έλεγχο
+  του **server**. Με `type="number"` ο browser θα σταματούσε το `abc` πριν φτάσει στον Tomcat. Είναι καλή ιδέα να
+  το αλλάξετε **μετά** τη δοκιμή: ο έλεγχος του browser βοηθά τον χρήστη, αλλά δεν αντικαθιστά τη `validate()`.
+
+</details>
+
+### Πώς ελέγχετε ότι δουλεύει
+
+**Clean and Build** και **Run**, και μετά:
+
+1. Η λίστα έχει στήλη «Εξάμηνο», και οι δύο αρχικοί φοιτητές δείχνουν `1` (το `DEFAULT` του βήματος 1).
+2. Καταχωρήστε φοιτητή με εξάμηνο `3`. Φαίνεται στη λίστα, και στη βάση: `SELECT * FROM students;`.
+3. Καταχωρήστε φοιτητή με εξάμηνο `abc`, μετά `15`, μετά κενό: κάθε φορά βγαίνει «Το εξάμηνο πρέπει να είναι από 1
+   έως 12.», και τα άλλα πεδία κρατούν ό,τι γράψατε.
+4. Ανοίξτε έναν φοιτητή → **Επεξεργασία**. Το πεδίο έχει το τρέχον εξάμηνο. Αλλάξτε το σε `5` και αποθηκεύστε: η
+   σελίδα του φοιτητή δείχνει `5`, και στη βάση `SELECT * FROM students WHERE am = ...;` επίσης.
+   Ξανά **Επεξεργασία**, με εξάμηνο `abc`: βγαίνει το μήνυμα λάθους και το πεδίο δείχνει `abc`, όχι `0`.
+5. Διαγράψτε τον φοιτητή του βήματος 2: δουλεύει όπως πριν.
+
+**Αν κάτι δεν δουλεύει:**
+
+| Τι βλέπετε | Πιθανή αιτία |
+|------------|--------------|
+| Compile error στο `new Student(...)` | Ο constructor θέλει πλέον 5 ορίσματα. Είναι τρία σημεία: `toStudent` και οι δύο `doPost`. |
+| Σελίδα 500, `Unknown column 'semester' in 'field list'` | Δεν τρέξατε το `ALTER TABLE` του βήματος 1, ή το τρέξατε σε άλλη βάση. |
+| Σελίδα 500, `Column 'semester' not found` | Η `toStudent` διαβάζει τη στήλη, αλλά το `SELECT` δεν τη ζητά. Ελέγξτε **και** τη `findAll` **και** τη `findByAm`. |
+| Σελίδα 500, `No value specified for parameter 5` | Υπάρχουν 5 `?` στην εντολή αλλά λιγότερα `setXxx`. |
+| Η επεξεργασία δεν αποθηκεύεται, χωρίς κανένα λάθος | Στο `UPDATE` το `am` δεν είναι στη θέση `5`. Το `WHERE am = ?` ψάχνει λάθος τιμή, δεν βρίσκει γραμμή, και το `executeUpdate()` επιστρέφει `0`. |
+| Βγαίνει **πάντα** «Το εξάμηνο πρέπει να είναι από 1 έως 12.» | Το `getParameter("semester")` επιστρέφει `null`: το όνομα δεν ταιριάζει **ακριβώς** με το `name="semester"` της φόρμας. |
+| Οι παλιοί φοιτητές έχουν εξάμηνο `0` και η επεξεργασία τους βγάζει λάθος | Το `ALTER TABLE` έγινε χωρίς `DEFAULT 1`. Διορθώστε με `UPDATE students SET semester = 1 WHERE semester = 0;`. |
+| `PropertyNotFoundException: Property [semester] not found` | Λείπει ο getter ή δεν λέγεται ακριβώς `getSemester()`. |
+| Μετά από λάθος, το πεδίο της φόρμας καταχώρησης αδειάζει | Στη `student-form.jsp` το `value` δεν έχει `${param.semester}`. |
+
+> **Τι δείχνει η άσκηση:** στην [10.8](#108-τι-δεν-άλλαξε) αλλάξαμε τον **τρόπο αποθήκευσης** και άλλαξε **ένα**
+> αρχείο. Εδώ αλλάξαμε **τα δεδομένα** και άλλαξαν **όλα** τα επίπεδα, γιατί κάθε επίπεδο έχει τη δική του δουλειά
+> με το νέο πεδίο: η βάση το κρατά, η `Student` το μεταφέρει και το ελέγχει, το repository το μεταφράζει σε SQL, ο
+> controller το διαβάζει από το request, η JSP το δείχνει. Ο διαχωρισμός σε επίπεδα δεν μειώνει τις αλλαγές
+> παντού. Κάνει όμως **προβλέψιμο** το πού θα γίνει κάθε αλλαγή.
+
+---
+
 ## 13. Επέκταση: connection pool με DataSource
 
 Η εφαρμογή δουλεύει, αλλά ο τρόπος που **ανοίγει** συνδέσεις (ενότητα 8) είναι κατάλληλος για εργαστήριο και όχι
 για πραγματική εφαρμογή. Εδώ τον αλλάζουμε στον **ενδεδειγμένο** τρόπο για Tomcat: ένα **connection pool** που το
 διαχειρίζεται ο ίδιος ο Tomcat και που η εφαρμογή το βρίσκει μέσω JNDI ως **`DataSource`**.
+
+![Κόμικ σε 4 καρέ: χωρίς pool, ο Tomcat πετάει νέο σύρμα στη MySQL για κάθε μήνυμα και το κόβει μετά. Με pool, υπάρχουν μόνιμα σύρματα, διαλέγει ένα ελεύθερο και το αφήνει δεμένο για τον επόμενο](images/lab-db-pool-comic.svg)
+
+Η ιδέα με μια εικόνα: η εφαρμογή και η MySQL είναι δύο ταράτσες, και μια **σύνδεση** είναι ένα σύρμα ανάμεσά τους.
+Μέχρι τώρα, για **κάθε** μήνυμα πετούσαμε νέο σύρμα, περιμέναμε να το δέσει ο απέναντι (σύνδεση TCP και login),
+στέλναμε, και μετά το κόβαμε (`close()`). Με ένα **pool**, μερικά σύρματα δένονται **μία φορά** στην αρχή και
+μένουν εκεί. Κάθε request **δανείζεται** ένα ελεύθερο, και το `close()` απλώς το **επιστρέφει**, δεν το κόβει. Τα
+επόμενα υποβήματα εξηγούν το ίδιο με όρους κώδικα.
 
 ### 13.1 Τι δεν πάει καλά με τον DriverManager
 
@@ -1273,5 +1657,5 @@ public class DatabaseConnection {
 6. **Ημερομηνία καταχώρησης.** Προσθέστε στον πίνακα μια στήλη
    `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP` (με `ALTER TABLE`). Το `INSERT` **δεν** αλλάζει, γιατί την τιμή
    τη βάζει η ίδια η βάση. Προσθέστε στη `Student` ένα πεδίο `java.time.LocalDateTime createdAt` και έναν **δεύτερο**
-   constructor με πέντε ορίσματα (ώστε οι controllers, που καλούν τον constructor με τέσσερα, να μην αλλάξουν), διαβάστε το στην
+   constructor με ένα όρισμα παραπάνω (ώστε οι controllers, που καλούν τον υπάρχοντα constructor, να μην αλλάξουν), διαβάστε το στην
    `toStudent` με `rs.getObject("created_at", LocalDateTime.class)` και εμφανίστε το στη σελίδα του φοιτητή.

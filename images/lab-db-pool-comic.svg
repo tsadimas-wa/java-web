@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 890" width="1200" height="890"
+     font-family="'Comic Neue', 'Comic Sans MS', 'Segoe Print', sans-serif">
+  <title>Connection pool: σύρματα ανάμεσα σε δύο ταράτσες</title>
+  <defs>
+    <!-- Άνθρωπος: τα πόδια στο (0,0) -->
+    <g id="person" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none">
+      <circle cx="0" cy="-50" r="11" fill="#ffe0bd"/>
+      <line x1="0" y1="-39" x2="0" y2="-15"/>
+      <line x1="0" y1="-15" x2="-9" y2="0"/>
+      <line x1="0" y1="-15" x2="9" y2="0"/>
+      <line x1="0" y1="-32" x2="-12" y2="-22"/>
+      <line x1="0" y1="-32" x2="12" y2="-22"/>
+    </g>
+    <!-- Φάκελος (δεδομένα): κέντρο στο (0,0) -->
+    <g id="env" stroke="#222" stroke-width="1.5" stroke-linejoin="round">
+      <rect x="-12" y="-8" width="24" height="16" fill="#fff"/>
+      <polyline points="-12,-8 0,1 12,-8" fill="none"/>
+    </g>
+    <!-- Οι δύο πολυκατοικίες και οι άνθρωποι στις ταράτσες -->
+    <g id="scene">
+      <rect x="0" y="40" width="580" height="330" fill="#e8f4fb"/>
+      <!-- αριστερά: Tomcat -->
+      <rect x="20" y="260" width="170" height="110" fill="#5c6b80" stroke="#222" stroke-width="3"/>
+      <g fill="#f4d35e" stroke="#222" stroke-width="1.5">
+        <rect x="40" y="276" width="26" height="22"/><rect x="92" y="276" width="26" height="22"/><rect x="144" y="276" width="26" height="22"/>
+        <rect x="40" y="312" width="26" height="22"/><rect x="92" y="312" width="26" height="22"/><rect x="144" y="312" width="26" height="22"/>
+      </g>
+      <text x="105" y="360" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text>
+      <!-- δεξιά: MySQL -->
+      <rect x="400" y="240" width="160" height="130" fill="#7a5c80" stroke="#222" stroke-width="3"/>
+      <g fill="#f4d35e" stroke="#222" stroke-width="1.5">
+        <rect x="418" y="256" width="26" height="22"/><rect x="467" y="256" width="26" height="22"/><rect x="516" y="256" width="26" height="22"/>
+        <rect x="418" y="292" width="26" height="22"/><rect x="467" y="292" width="26" height="22"/><rect x="516" y="292" width="26" height="22"/>
+      </g>
+      <text x="480" y="360" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">MySQL</text>
+      <use href="#person" x="110" y="260"/>
+      <use href="#person" x="480" y="240"/>
+    </g>
+    <!-- Στύλοι και τα 4 μόνιμα σύρματα του pool -->
+    <g id="poles" stroke="#444" stroke-width="5" stroke-linecap="round">
+      <line x1="160" y1="260" x2="160" y2="178"/>
+      <line x1="420" y1="240" x2="420" y2="158"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="890" fill="#fff"/>
+
+  <!-- ============ Καρέ 1 ============ -->
+  <g transform="translate(10,10)">
+    <use href="#scene"/>
+    <text x="14" y="28" font-size="19" font-weight="bold" fill="#222">1. Χωρίς pool: νέο σύρμα κάθε φορά</text>
+    <!-- το σύρμα πετάει -->
+    <path d="M122,228 Q290,110 462,206" fill="none" stroke="#8b5a2b" stroke-width="3" stroke-dasharray="9 6"/>
+    <circle cx="462" cy="206" r="8" fill="none" stroke="#8b5a2b" stroke-width="3"/>
+    <circle cx="462" cy="206" r="4" fill="none" stroke="#8b5a2b" stroke-width="2"/>
+    <g stroke="#888" stroke-width="2" stroke-linecap="round">
+      <line x1="250" y1="150" x2="230" y2="152"/><line x1="254" y1="160" x2="234" y2="164"/><line x1="250" y1="170" x2="232" y2="176"/>
+    </g>
+    <!-- μπαλόνια -->
+    <g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="14" y="44" width="240" height="80" rx="16"/>
+      <polygon points="88,122 116,122 110,196"/>
+      <rect x="326" y="44" width="240" height="80" rx="16"/>
+      <polygon points="456,122 484,122 480,176"/>
+    </g>
+    <rect x="89" y="118" width="26" height="6" fill="#fff"/>
+    <rect x="457" y="118" width="26" height="6" fill="#fff"/>
+    <g font-size="16" fill="#222">
+      <text x="28" y="70">Πιάσε το σύρμα!</text>
+      <text x="28" y="92">Θέλω να σου στείλω</text>
+      <text x="28" y="114">ένα SELECT.</text>
+      <text x="340" y="70">Μισό, να το δέσω…</text>
+      <text x="340" y="92">και να δω ποιος</text>
+      <text x="340" y="114">είσαι (login).</text>
+    </g>
+    <rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+    <g font-size="15" fill="#222">
+      <text x="14" y="394">Κάθε <tspan font-weight="bold">getConnection()</tspan> πετάει νέο σύρμα:</text>
+      <text x="14" y="416">σύνδεση TCP και login στη MySQL, σε κάθε request.</text>
+    </g>
+    <rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+  </g>
+
+  <!-- ============ Καρέ 2 ============ -->
+  <g transform="translate(610,10)">
+    <use href="#scene"/>
+    <text x="14" y="28" font-size="19" font-weight="bold" fill="#222">2. …και κόψιμο μετά</text>
+    <!-- τεντωμένο σύρμα με τα δεδομένα -->
+    <line x1="122" y1="226" x2="470" y2="206" stroke="#8b5a2b" stroke-width="3"/>
+    <use href="#env" x="300" y="216"/>
+    <text x="300" y="242" text-anchor="middle" font-size="13" fill="#222">INSERT</text>
+    <!-- ψαλίδι -->
+    <text x="124" y="246" font-size="44" fill="#c0392b">✂</text>
+    <!-- κομμένα σύρματα στην ταράτσα -->
+    <g fill="none" stroke="#8b5a2b" stroke-width="2.5" stroke-linecap="round">
+      <path d="M28,256 q7,-9 14,0 t14,0 t14,0 t14,0"/>
+      <path d="M34,249 q7,-9 14,0 t14,0 t14,0"/>
+      <path d="M26,242 q7,-9 14,0 t14,0 t14,0"/>
+    </g>
+    <g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="14" y="44" width="240" height="64" rx="16"/>
+      <polygon points="88,106 116,106 110,196"/>
+      <rect x="326" y="44" width="240" height="64" rx="16"/>
+      <polygon points="456,106 484,106 480,176"/>
+    </g>
+    <rect x="89" y="102" width="26" height="6" fill="#fff"/>
+    <rect x="457" y="102" width="26" height="6" fill="#fff"/>
+    <g font-size="16" fill="#222">
+      <text x="28" y="70">Έφτασε; Ωραία,</text>
+      <text x="28" y="94">κόβω το σύρμα.</text>
+      <text x="340" y="70">Πάλι; Είναι το 50ό</text>
+      <text x="340" y="94">σύρμα σήμερα!</text>
+    </g>
+    <rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+    <g font-size="15" fill="#222">
+      <text x="14" y="394"><tspan font-weight="bold">close()</tspan>: η σύνδεση κόβεται. Το επόμενο request</text>
+      <text x="14" y="416">ξαναπετάει σύρμα και ξανακάνει login από την αρχή.</text>
+    </g>
+    <rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+  </g>
+
+  <!-- ============ Καρέ 3 ============ -->
+  <g transform="translate(10,450)">
+    <use href="#scene"/>
+    <text x="14" y="28" font-size="19" font-weight="bold" fill="#222">3. Με pool: σύρματα δεμένα από πριν</text>
+    <use href="#poles"/>
+    <g stroke-width="3">
+      <line x1="160" y1="186" x2="420" y2="166" stroke="#c0392b"/>
+      <line x1="160" y1="206" x2="420" y2="186" stroke="#c0392b"/>
+      <line x1="160" y1="226" x2="420" y2="206" stroke="#c0392b"/>
+      <line x1="160" y1="246" x2="420" y2="226" stroke="#27ae60" stroke-width="4"/>
+    </g>
+    <use href="#env" x="330" y="173"/>
+    <use href="#env" x="260" y="198"/>
+    <use href="#env" x="360" y="211"/>
+    <use href="#env" x="200" y="243"/>
+    <g font-size="13" font-weight="bold" fill="#222">
+      <text x="388" y="160">#1</text><text x="388" y="180">#2</text><text x="388" y="200">#3</text><text x="388" y="220" fill="#27ae60">#4</text>
+    </g>
+    <g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="14" y="44" width="240" height="64" rx="16"/>
+      <polygon points="88,106 116,106 110,196"/>
+      <rect x="326" y="44" width="240" height="64" rx="16"/>
+      <polygon points="456,106 484,106 480,176"/>
+    </g>
+    <rect x="89" y="102" width="26" height="6" fill="#fff"/>
+    <rect x="457" y="102" width="26" height="6" fill="#fff"/>
+    <g font-size="16" fill="#222">
+      <text x="28" y="70">Το #4 είναι ελεύθερο.</text>
+      <text x="28" y="94">Στέλνω από εκεί!</text>
+      <text x="340" y="70">Είναι ήδη δεμένο.</text>
+      <text x="340" y="94">Ούτε login ούτε τίποτα!</text>
+    </g>
+    <rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+    <g font-size="15" fill="#222">
+      <text x="14" y="394">Τα σύρματα δένονται <tspan font-weight="bold">μία φορά</tspan>, όταν ξεκινά ο Tomcat.</text>
+      <text x="14" y="416"><tspan font-weight="bold">getConnection()</tspan>: δανείζεσαι ένα ελεύθερο (πράσινο).</text>
+    </g>
+    <rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+  </g>
+
+  <!-- ============ Καρέ 4 ============ -->
+  <g transform="translate(610,450)">
+    <use href="#scene"/>
+    <use href="#person" x="55" y="260"/>
+    <text x="14" y="28" font-size="19" font-weight="bold" fill="#222">4. …που μένουν δεμένα</text>
+    <use href="#poles"/>
+    <g stroke-width="3">
+      <line x1="160" y1="186" x2="420" y2="166" stroke="#c0392b"/>
+      <line x1="160" y1="206" x2="420" y2="186" stroke="#27ae60" stroke-width="4"/>
+      <line x1="160" y1="226" x2="420" y2="206" stroke="#c0392b"/>
+      <line x1="160" y1="246" x2="420" y2="226" stroke="#c0392b"/>
+    </g>
+    <use href="#env" x="300" y="175"/>
+    <use href="#env" x="230" y="221"/>
+    <use href="#env" x="350" y="231"/>
+    <g font-size="13" font-weight="bold" fill="#222">
+      <text x="388" y="160">#1</text><text x="388" y="180" fill="#27ae60">#2</text><text x="388" y="200">#3</text><text x="388" y="220">#4</text>
+    </g>
+    <g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="6" y="44" width="186" height="64" rx="16"/>
+      <polygon points="40,106 64,106 56,196"/>
+      <rect x="200" y="44" width="196" height="86" rx="16"/>
+      <polygon points="222,128 248,128 118,198"/>
+      <rect x="404" y="44" width="170" height="64" rx="16"/>
+      <polygon points="456,106 484,106 480,176"/>
+    </g>
+    <rect x="41" y="102" width="22" height="6" fill="#fff"/>
+    <rect x="223" y="124" width="24" height="6" fill="#fff"/>
+    <rect x="457" y="102" width="26" height="6" fill="#fff"/>
+    <g font-size="15" fill="#222">
+      <text x="18" y="70">Ελευθερώθηκε το #2;</text>
+      <text x="18" y="94">Το παίρνω εγώ!</text>
+      <text x="212" y="70">Τελείωσα με το #2.</text>
+      <text x="212" y="94">Το αφήνω δεμένο</text>
+      <text x="212" y="118">για τον επόμενο.</text>
+      <text x="416" y="70">Ούτε δέσιμο,</text>
+      <text x="416" y="94">ούτε κόψιμο.</text>
+    </g>
+    <rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+    <g font-size="15" fill="#222">
+      <text x="14" y="394"><tspan font-weight="bold">close()</tspan>: το σύρμα γυρίζει στο pool, δεν κόβεται.</text>
+      <text x="14" y="416">Αν είναι όλα πιασμένα, ο επόμενος περιμένει (<tspan font-weight="bold">maxWaitMillis</tspan>).</text>
+    </g>
+    <rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+  </g>
+</svg>
