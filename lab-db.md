@@ -445,7 +445,8 @@ SELECT * FROM students;
 
 > **Κωδικοί και git:** το `context.xml` με πραγματικό κωδικό **δεν** ανεβαίνει σε δημόσιο repository. Στο εργαστήριο
 > ο κωδικός `studentlab123` είναι μόνο για τοπική χρήση· σε πραγματική εφαρμογή ο κωδικός ορίζεται στον server (π.χ.
-> στο `conf/` του Tomcat ή σε μεταβλητές περιβάλλοντος), όχι μέσα στο project.
+> στο `conf/` του Tomcat ή σε μεταβλητές περιβάλλοντος), όχι μέσα στο project. Στο
+> [βήμα 13.4](#134-το-pool-και-ο-κωδικός-στον-tomcat) τον μεταφέρουμε ακριβώς εκεί.
 
 ### 7.2 Τι είναι το Context
 
@@ -1435,7 +1436,9 @@ NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Stu
 
 Το pool το βλέπουμε μέσα από το interface **`javax.sql.DataSource`**, που έχει μία βασική μέθοδο:
 `getConnection()`. Επειδή επιστρέφει κι αυτή ένα `Connection`, ο κώδικας του repository **δεν αλλάζει καθόλου**.
-Αλλάζουν τρία πράγματα: το `context.xml`, η `DatabaseConnection` και η θέση του driver.
+Αλλάζουν τρία πράγματα: ο driver και τα στοιχεία σύνδεσης πηγαίνουν στον **Tomcat** (φάκελος `lib/` και
+`conf/server.xml`), το `context.xml` της εφαρμογής κρατά μόνο έναν σύνδεσμο προς το pool, και αλλάζει η
+`DatabaseConnection`.
 
 ### 13.3 Ο driver πηγαίνει στον Tomcat
 
@@ -1466,9 +1469,51 @@ NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Stu
 > Ο driver δεν πρέπει να είναι **και** στο `lib/` του Tomcat **και** στο `.war`: δύο αντίγραφα της ίδιας κλάσης σε
 > διαφορετικούς classloaders δίνουν δυσνόητα λάθη. Γι' αυτό το `provided`.
 
-### 13.4 Το pool στο context.xml
+### 13.4 Το pool και ο κωδικός στον Tomcat
 
-Αντικαταστήστε τα τρία `<Environment>` με ένα **`<Resource>`**:
+Μέχρι τώρα ο κωδικός της βάσης ήταν στο `META-INF/context.xml`, δηλαδή **μέσα στο project**: ανεβαίνει στο git
+και ταξιδεύει μέσα στο `.war` σε όποιον το πάρει (δείτε τη σημείωση της [7.1](#71-το-αρχείο)). Τώρα που το pool το
+φτιάχνει ούτως ή άλλως ο **Tomcat**, η φυσική του θέση είναι στις ρυθμίσεις **του Tomcat**, μαζί με τον κωδικό. Η
+εφαρμογή κρατά μόνο έναν **σύνδεσμο** με το όνομά του.
+
+Ο διαχωρισμός είναι:
+
+| Πού | Τι περιέχει | Ποιος το αλλάζει |
+|-----|-------------|------------------|
+| `conf/server.xml` του **Tomcat** | το pool: URL, χρήστης, **κωδικός**, όρια | ο διαχειριστής του server |
+| `META-INF/context.xml` της **εφαρμογής** | μόνο «θέλω το pool `jdbc/studentlab`» | ο προγραμματιστής (ανεβαίνει στο git χωρίς πρόβλημα) |
+
+**1. Το pool στο `server.xml`.** Σταματήστε τον Tomcat και ανοίξτε το `conf/server.xml` του (π.χ.
+`~/opt/apache-tomcat-11.0.x/conf/server.xml`). Βρείτε το **`<GlobalNamingResources>`**, που έχει ήδη ένα `<Resource
+name="UserDatabase" .../>`, και προσθέστε **μέσα** σε αυτό, κάτω από το υπάρχον:
+
+**Αρχείο:** `conf/server.xml` (του Tomcat, **όχι** του project)
+
+```xml
+  <GlobalNamingResources>
+    <Resource name="UserDatabase" ... />    <!-- υπάρχει ήδη: μην το αλλάξετε -->
+
+    <!-- Ένα pool συνδέσεων για τη βάση studentlab. Ο κωδικός μένει στον server, όχι στο project. -->
+    <Resource name="jdbc/studentlab" auth="Container" type="javax.sql.DataSource"
+              driverClassName="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://localhost:3306/studentlab?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC"
+              username="studentlab" password="studentlab123"
+              maxTotal="10" maxIdle="5" maxWaitMillis="10000"/>
+  </GlobalNamingResources>
+```
+
+> **Ποιο `server.xml`;** Στο NetBeans: **Services → Servers** → δεξί κλικ στον Tomcat → **Properties**. Το πεδίο
+> **Catalina Base** δείχνει ποιον φάκελο χρησιμοποιεί. Αν είναι κενό, είναι ο φάκελος του Tomcat (**Server
+> Location**). Αλλάξτε το `conf/server.xml` **εκείνου** του φακέλου.
+
+> **Προσοχή: restart τον Tomcat.** Το `server.xml` διαβάζεται μόνο όταν **ξεκινά** ο Tomcat, όπως και ο φάκελος
+> `lib/`. Το **Run** του NetBeans **δεν** αρκεί: αν ο Tomcat τρέχει ήδη, κάνει μόνο redeploy της εφαρμογής, και ο
+> Tomcat δεν ξέρει για το νέο `<Resource>`. Το αποτέλεσμα είναι «Δεν βρέθηκε το DataSource jdbc/studentlab», ενώ όλα
+> τα αρχεία είναι σωστά. Μετά από αλλαγή στο `server.xml`: **Services → Servers** → δεξί κλικ στον Tomcat →
+> **Restart**.
+
+**2. Ο σύνδεσμος στο `context.xml`.** Στο project, αντικαταστήστε τα τρία `<Environment>` με ένα
+**`<ResourceLink>`**:
 
 **Αρχείο:** `src/main/webapp/META-INF/context.xml`
 
@@ -1476,15 +1521,21 @@ NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Stu
 <?xml version="1.0" encoding="UTF-8"?>
 <Context path="/studentlab">
 
-    <!-- Ένα pool συνδέσεων, που το φτιάχνει ο Tomcat και το βρίσκουμε στο JNDI ως jdbc/studentlab -->
-    <Resource name="jdbc/studentlab" auth="Container" type="javax.sql.DataSource"
-              driverClassName="com.mysql.cj.jdbc.Driver"
-              url="jdbc:mysql://localhost:3306/studentlab?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC"
-              username="studentlab" password="studentlab123"
-              maxTotal="10" maxIdle="5" maxWaitMillis="10000"/>
+    <!-- Το pool jdbc/studentlab του Tomcat (server.xml), διαθέσιμο στην εφαρμογή ως java:comp/env/jdbc/studentlab -->
+    <ResourceLink name="jdbc/studentlab" global="jdbc/studentlab" type="javax.sql.DataSource"/>
 
 </Context>
 ```
+
+- **`global`**: το όνομα του `<Resource>` στο `<GlobalNamingResources>` του `server.xml`.
+- **`name`**: με ποιο όνομα το βλέπει η εφαρμογή, κάτω από το `java:comp/env`. Εδώ είναι το ίδιο, αλλά δεν είναι
+  υποχρεωτικό.
+- Στο project **δεν υπάρχει πλέον κανένας κωδικός**. Αν αύριο αλλάξει ο κωδικός ή η βάση πάει σε άλλο μηχάνημα,
+  αλλάζει μόνο το `server.xml`, χωρίς νέο build.
+- Τα resources του `<GlobalNamingResources>` **δεν** τα βλέπει αυτόματα κάθε εφαρμογή του Tomcat. Τα βλέπει μόνο
+  όποια έχει `<ResourceLink>` γι' αυτά.
+
+Τα attributes του `<Resource>`:
 
 | Attribute                  | Τι σημαίνει |
 |----------------------------|-------------|
@@ -1499,6 +1550,12 @@ NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Stu
 
 Οι τιμές `10` / `5` είναι για εργαστήριο. Σε πραγματική εφαρμογή ρυθμίζονται ανάλογα με τον φόρτο και με το πόσες
 συνδέσεις δέχεται η βάση.
+
+> **Η «εύκολη» εκδοχή.** Το ίδιο `<Resource>` (με τα ίδια attributes) μπορεί να μπει και κατευθείαν στο
+> `META-INF/context.xml`, στη θέση του `<ResourceLink>`, χωρίς καμία αλλαγή στο `server.xml`. Δουλεύει, και θα το
+> δείτε σε πολλά παραδείγματα. Τότε όμως ο κωδικός ξαναγυρίζει μέσα στο project, δηλαδή ακριβώς στο πρόβλημα που
+> λύνουμε εδώ. Ο κώδικας Java δεν αλλάζει σε καμία από τις δύο περιπτώσεις: βρίσκει πάντα το
+> `java:comp/env/jdbc/studentlab`.
 
 ### 13.5 Η DatabaseConnection με DataSource
 
@@ -1530,7 +1587,7 @@ public class DatabaseConnection {
             try {
                 dataSource = (DataSource) new InitialContext().lookup("java:comp/env/jdbc/studentlab");
             } catch (NamingException e) {
-                throw new SQLException("Δεν βρέθηκε το DataSource jdbc/studentlab στο context.xml", e);
+                throw new SQLException("Δεν βρέθηκε το DataSource jdbc/studentlab (context.xml ή server.xml)", e);
             }
         }
         return dataSource;
@@ -1560,8 +1617,8 @@ public class DatabaseConnection {
 
 ### 13.6 Δοκιμή
 
-1. Βεβαιωθείτε ότι το `.jar` είναι στο `lib/` του Tomcat, και κάντε **Clean and Build** και **Run** (ο Tomcat πρέπει
-   να ξεκινήσει από την αρχή, βλ. 13.3).
+1. Βεβαιωθείτε ότι το `.jar` είναι στο `lib/` του Tomcat και το `<Resource>` στο `conf/server.xml`, και κάντε
+   **Clean and Build** και **Run** (ο Tomcat πρέπει να ξεκινήσει από την αρχή, βλ. 13.3 και 13.4).
 2. Ανοίξτε <http://localhost:8080/studentlab/testdb>: «Επιτυχία!», όπως πριν. Αν δεν τον έχετε σβήσει, προσθέστε
    προσωρινά στον `DbTestController` τη γραμμή
 
@@ -1619,7 +1676,8 @@ public class DatabaseConnection {
 | (Βήμα 13) `ClassNotFoundException: com.mysql.cj.jdbc.Driver` στη δημιουργία του pool, ή `Cannot load JDBC driver class` | Το `.jar` του driver δεν είναι στο `lib/` του Tomcat, ή μπήκε εκεί ενώ ο Tomcat έτρεχε. Σταματήστε τον Tomcat, ελέγξτε τον φάκελο και ξεκινήστε τον ξανά. |
 | (Βήμα 13) `Cannot create JDBC driver of class '' for connect URL 'null'` | Το pool δημιουργήθηκε χωρίς τα attributes του: λάθος στο `<Resource>` (π.χ. `driverClassName` ή `url` γραμμένα αλλιώς). |
 | (Βήμα 13) `Cannot create PoolableConnectionFactory (Access denied for user '...'@'localhost')`, με το όνομα του **δικού σας λογαριασμού** στον υπολογιστή αντί για `studentlab` | Στο `<Resource>` γράψατε `user="..."` αντί για `username="..."`. Ο Tomcat αγνοεί το `user`, και ο driver στέλνει το όνομα του χρήστη του λειτουργικού. |
-| (Βήμα 13) `Δεν βρέθηκε το DataSource jdbc/studentlab` | Το `name` του `<Resource>` δεν είναι ακριβώς `jdbc/studentlab`, ή ο Tomcat δεν ξαναδιάβασε το `context.xml` (Clean and Build + Run). |
+| (Βήμα 13) `Δεν βρέθηκε το DataSource jdbc/studentlab` | **Πιο συχνή αιτία:** αλλάξατε το `server.xml` ενώ ο Tomcat έτρεχε, και πατήσατε μόνο Run. Κάντε **Restart** τον Tomcat (Services → Servers). Αλλιώς: λείπει το `<ResourceLink>` από το `context.xml` ή το `name` του δεν είναι ακριβώς `jdbc/studentlab`. Ή το `global` του δεν ταιριάζει με το `name` του `<Resource>` στο `server.xml`. Ή αλλάξατε άλλο `server.xml` από αυτό που χρησιμοποιεί ο Tomcat (δείτε το **Catalina Base**, 13.4). Μετά από κάθε αλλαγή: restart τον Tomcat και Clean and Build + Run. |
+| (Βήμα 13) Ο Tomcat δεν ξεκινά καθόλου μετά την αλλαγή στο `server.xml` | Λάθος XML: συνήθως σκέτο `&` αντί για `&amp;` στο URL, ή το `<Resource>` μπήκε έξω από το `<GlobalNamingResources>`. Το ακριβές λάθος είναι στο Output ή στο `logs/catalina.*.log`. |
 | (Βήμα 13) Τα requests «κολλάνε» για 10 δευτερόλεπτα και μετά: `Cannot get a connection, pool error Timeout waiting for idle object` | Το pool άδειασε: κάπου μια σύνδεση δεν κλείνει, οπότε δεν επιστρέφεται ποτέ. Ελέγξτε ότι **κάθε** `getConnection()` είναι μέσα σε `try (...)`. |
 
 ---
@@ -1642,7 +1700,7 @@ public class DatabaseConnection {
 4. **Μοναδικό email.** Λύστε την [άσκηση 2 του lab-form](lab-form.md#ασκήσεις) (δύο φοιτητές δεν έχουν το ίδιο
    email) με δύο τρόπους: (α) με μια `existsByEmail` στο repository, (β) στη βάση, με
    `ALTER TABLE students ADD CONSTRAINT uq_students_email UNIQUE (email);`. Τι γίνεται αν κάνετε μόνο το (β);
-5. **(Μετά το βήμα 13) Ένα pool που αδειάζει.** Στο `context.xml` βάλτε `maxTotal="2"` και `maxWaitMillis="3000"`.
+5. **(Μετά το βήμα 13) Ένα pool που αδειάζει.** Στο `<Resource>` του `server.xml` (13.4) βάλτε `maxTotal="2"` και `maxWaitMillis="3000"`, και κάντε restart τον Tomcat.
    Στη `findAll` του `StudentRepository`, βγάλτε **προσωρινά** τη σύνδεση από το try‑with‑resources, ώστε να μην
    κλείνει ποτέ:
 
