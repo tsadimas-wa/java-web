@@ -1897,6 +1897,31 @@ public class StudentEditController extends HttpServlet {
 > άλλον ΑΜ. Τότε απλώς θα αλλάξει τον φοιτητή με εκείνον τον ΑΜ, σαν να είχε ανοίξει τη δική του σελίδα επεξεργασίας.
 > Ποιος επιτρέπεται να αλλάζει ποιον φοιτητή είναι θέμα **authorization**, που δεν το καλύπτουμε εδώ.
 
+#### Η επεξεργασία βήμα‑βήμα: από το κλικ μέχρι τη νέα σελίδα
+
+Η επεξεργασία είναι **δύο** requests προς τον ίδιο controller. Ο αριθμός σε κάθε κουτί δείχνει τη σειρά.
+
+**1ο request: ο χρήστης πατά «Επεξεργασία».** Το link στέλνει GET με τον ΑΜ στο URL, και ο `StudentEditController`
+απαντά με τη φόρμα, γεμάτη με τα στοιχεία του φοιτητή:
+
+![Ροή του GET /students/edit?am=21390001: το link της σελίδας του φοιτητή, το HTTP request, η doGet του StudentEditController με findStudent και findByAm, forward στη student-edit.jsp, και η φόρμα που εμφανίζεται](images/lab-form-edit-get.svg)
+
+**2ο request: ο χρήστης πατά «Αποθήκευση αλλαγών».** Η φόρμα στέλνει POST με όλα τα πεδία της, μαζί και το κρυφό
+`am`. Ο ίδιος controller, αυτή τη φορά με τη `doPost`, ελέγχει, αποθηκεύει και κάνει redirect. Ο browser ακολουθεί
+το redirect με ένα **3ο** request (GET), που το χειρίζεται άλλος controller:
+
+![Ροή του POST /students/edit: η φόρμα με το κρυφό πεδίο, το body του request, η doPost του StudentEditController με validate και update, το redirect 302, το νέο GET στον StudentViewController και η σελίδα του φοιτητή με το νέο email](images/lab-form-edit-post.svg)
+
+Προσέξτε:
+
+- **Ποια μέθοδος καλείται** το αποφασίζουν δύο πράγματα: το **URL** διαλέγει τον controller (`@WebServlet`), και η
+  **μέθοδος HTTP** διαλέγει τη `doGet` ή τη `doPost`. Ένα link στέλνει πάντα GET. Μια φόρμα στέλνει ό,τι λέει το
+  `method` της.
+- **Από πού έρχεται ο ΑΜ:** στο 1ο request από το URL (`?am=...`), στο 2ο από το κρυφό πεδίο της φόρμας. Η
+  `getParameter("am")` τον βρίσκει και στις δύο περιπτώσεις.
+- **Forward ή redirect:** στο 1ο request ο controller κάνει **forward** και ο browser παίρνει κατευθείαν τη σελίδα
+  (το URL δεν αλλάζει). Στο 2ο κάνει **redirect** και ο browser κάνει μόνος του ένα νέο request (το URL αλλάζει).
+
 ### 15.8 Ο controller της διαγραφής
 
 Στο package `gr.uniwa.ice.studentlab.controller`, νέα κλάση `StudentDeleteController`:
@@ -1951,6 +1976,14 @@ public class StudentDeleteController extends HttpServlet {
   αλλά δεν υπάρχει, η `deleteByAm` επιστρέφει `false`. Και στις δύο περιπτώσεις απαντάμε με **404**.
 - Δεν υπάρχει JSP διαγραφής. Μετά τη διαγραφή, το redirect μάς γυρίζει στη **λίστα**: η σελίδα του φοιτητή δεν
   υπάρχει πια, οπότε ένα redirect στο `/students/21390001` θα έδινε 404.
+
+#### Η διαγραφή βήμα‑βήμα
+
+![Ροή του POST /students/delete: το κουμπί Διαγραφή και το παράθυρο επιβεβαίωσης, η φόρμα με το κρυφό am, το HTTP request, η doPost του StudentDeleteController με deleteByAm, το redirect 302 στη λίστα, το νέο GET στον StudentListController και η λίστα χωρίς τον φοιτητή](images/lab-form-delete.svg)
+
+Το «Διαγραφή» μοιάζει με κουμπί, αλλά είναι **μια ολόκληρη φόρμα** με ένα μόνο, κρυφό, πεδίο. Γι' αυτό ο browser
+στέλνει POST, και στο body υπάρχει μόνο το `am=21390001`. Πριν φύγει το request, το `onsubmit` δείχνει το παράθυρο
+επιβεβαίωσης: αν ο χρήστης πατήσει «Άκυρο», **δεν** φτάνει τίποτα στον server.
 
 ### 15.9 Δοκιμή
 
