@@ -579,6 +579,21 @@ public class DatabaseConnection {
   εφαρμογές Java δεν χρειάζεται πια (οι νεότεροι drivers γράφονται μόνοι τους), όμως στον **Tomcat**, όταν ο
   driver είναι μέσα στο `.war` της εφαρμογής, ο `DriverManager` δεν τον βρίσκει μόνος του. Γι' αυτό τον φορτώνουμε
   ρητά.
+
+  Πώς «γράφεται»; Όταν μια κλάση φορτώνεται για πρώτη φορά, η JVM τρέχει τα **`static { ... }`** μπλοκ της. Ο
+  driver της MySQL έχει ένα τέτοιο μπλοκ, που μοιάζει με αυτό:
+
+  ```java
+  public class Driver implements java.sql.Driver {
+      static {
+          DriverManager.registerDriver(new Driver());   // «γράφομαι» στον DriverManager
+      }
+      ...
+  }
+  ```
+
+  Έτσι, όταν αργότερα καλούμε `DriverManager.getConnection("jdbc:mysql://...", ...)`, ο `DriverManager` έχει στη
+  λίστα του έναν driver που καταλαβαίνει τα URLs `jdbc:mysql:`. Χωρίς αυτό παίρνουμε `No suitable driver found`.
 - Η μέθοδος δηλώνει **`throws SQLException`**, και μόνο αυτό. Τα δύο άλλα λάθη που μπορεί να συμβούν
   (`ClassNotFoundException`, `NamingException`) τα «τυλίγουμε» σε `SQLException` με ένα κατανοητό μήνυμα. Έτσι όποιος
   καλεί τη `getConnection()` χειρίζεται έναν μόνο τύπο λάθους.
