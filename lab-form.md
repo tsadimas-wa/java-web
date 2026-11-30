@@ -1530,10 +1530,26 @@ public class StudentViewController extends HttpServlet {
 | Μέθοδος                       | Τιμή            | Τι είναι                                               |
 |-------------------------------|-----------------|--------------------------------------------------------|
 | `request.getContextPath()`    | `/studentlab`   | το όνομα της εφαρμογής                                 |
-| `request.getServletPath()`    | `/students`     | το κομμάτι που ταίριαξε με το `@WebServlet("/students/*")` |
-| `request.getPathInfo()`       | `/21390001`     | ό,τι περισσεύει μετά: εδώ είναι το path variable       |
+| `request.getServletPath()`    | `/students`     | το **σταθερό** μέρος του mapping `"/students/*"`, χωρίς το `/*` |
+| `request.getPathInfo()`       | `/21390001`     | ό,τι ταίριαξε με το `/*`: εδώ είναι το path variable    |
 | `request.getQueryString()`    | `x=1`           | ό,τι είναι μετά το `?`                                 |
 | `request.getParameter("x")`   | `1`             | μία τιμή από το query string                           |
+
+Το mapping `"/students/*"` έχει δύο μέρη: ένα **σταθερό πρόθεμα** (`/students`) και ένα **μπαλαντέρ** (`/*`). Ο
+Tomcat «κόβει» το URL ακριβώς στο ίδιο σημείο και δίνει κάθε μέρος σε διαφορετική μέθοδο:
+
+```text
+mapping:          /students   /*
+                  ─────────   ──────────
+URL:  /studentlab /students   /21390001   ?x=1
+      ─────────── ─────────   ─────────   ────
+      contextPath servletPath pathInfo    queryString
+```
+
+- Η `getServletPath()` **δεν** περιέχει το `*`: είναι το σταθερό κομμάτι πριν από αυτό, ίδιο σε κάθε request που
+  φτάνει σε αυτόν τον servlet.
+- Ό,τι «έπιασε» το `*` (μαζί με το `/` μπροστά του) πηγαίνει στην `getPathInfo()`. Αυτό αλλάζει από request σε request.
+- Αν τα κολλήσουμε, παίρνουμε πίσω το path: `contextPath + servletPath + pathInfo` = `/studentlab/students/21390001`.
 
 - Το `getPathInfo()` επιστρέφει **`String`** που ξεκινά με `/`. Γι' αυτό το `substring(1)` πετάει τον πρώτο χαρακτήρα
   και μένει το `"21390001"`. Είναι ακόμα κείμενο, οπότε το μετατρέπουμε σε `int` με την **`parseIntOrNull`**, όπως
