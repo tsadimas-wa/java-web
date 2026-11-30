@@ -1580,8 +1580,8 @@ URL:  /studentlab /students   /21390001   ?x=1
 > Ο δικός μας controller δέχεται επίτηδες **ένα** μόνο κομμάτι, γι' αυτό το `/students/21390001/x` δίνει 404: η
 > `parseInt` αποτυγχάνει στο `"21390001/x"`. Δύο ακόμη σημεία:
 >
-> - Το `*` επιτρέπεται **μόνο στο τέλος**. Υπάρχουν τρία είδη mapping: ακριβές (`/students/new`), πρόθεμα
->   (`/students/*`) και κατάληξη (`*.do`). Δεν γράφεται `@WebServlet("/students/*/grades")` ούτε `"/students/{am}"`.
+> - Το `*` επιτρέπεται **μόνο στο τέλος**. Εδώ χρησιμοποιούμε δύο είδη mapping: ακριβές (`/students/new`) και
+>   πρόθεμα (`/students/*`). Δεν γράφεται `@WebServlet("/students/*/grades")` ούτε `"/students/{am}"`.
 > - Σε **ακριβές** mapping, π.χ. `@WebServlet("/students/new")`, η `getServletPath()` δίνει όλο το `/students/new`
 >   και η `getPathInfo()` δίνει `null`.
 
