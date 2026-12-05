@@ -941,17 +941,29 @@ SQL, διπλό primary key κ.λπ. Το `SQLException` είναι **checked** 
 
 Στη Java τα exceptions χωρίζονται σε δύο είδη, ανάλογα με το πού βρίσκονται στην ιεραρχία των κλάσεων:
 
+```mermaid
+flowchart TD
+    T["Throwable"] --> E["Error<br/>σοβαρά λάθη της JVM"]
+    T --> X["Exception"]
+    E --> OOM["OutOfMemoryError"]
+    X --> IO["IOException"]
+    X --> SQL["SQLException"]
+    X --> RT["RuntimeException"]
+    RT --> NPE["NullPointerException"]
+    RT --> NFE["NumberFormatException"]
+    RT --> IAE["IllegalArgumentException"]
+
+    classDef root fill:#eeeeee,stroke:#888888,color:#000000
+    classDef checked fill:#fde2e2,stroke:#c0392b,color:#000000
+    classDef unchecked fill:#e2f4e2,stroke:#27ae60,color:#000000
+    class T root
+    class X,IO,SQL checked
+    class E,OOM,RT,NPE,NFE,IAE unchecked
 ```
-Throwable
-├── Error                      (unchecked: σοβαρά λάθη της JVM, π.χ. OutOfMemoryError)
-└── Exception                  (checked)
-    ├── IOException            (checked)
-    ├── SQLException           (checked)
-    └── RuntimeException       (unchecked)
-        ├── NullPointerException
-        ├── NumberFormatException
-        └── IllegalArgumentException
-```
+
+**Κόκκινο** = checked, **πράσινο** = unchecked. Ο κανόνας είναι απλός: ό,τι βρίσκεται **κάτω από** το
+`RuntimeException` ή το `Error` είναι unchecked· όλα τα υπόλοιπα `Exception` είναι checked. Το `SQLException` είναι
+παιδί του `Exception` αλλά **όχι** του `RuntimeException`, άρα checked.
 
 - **Checked** είναι κάθε `Exception` που **δεν** είναι `RuntimeException`. Τα ελέγχει ο **compiler**: αν μια μέθοδος
   μπορεί να πετάξει checked exception, ο κώδικας που την καλεί **δεν κάνει compile** αν δεν κάνει ένα από τα δύο:
@@ -964,6 +976,22 @@ Throwable
   τα δηλώσουμε. Συνήθως δείχνουν **bug** (`null`, λάθος όρισμα) ή κάτι από το οποίο ο κώδικας δεν μπορεί να συνέλθει.
   Το `NumberFormatException` που πιάνει η `parseIntOrNull` είναι unchecked: το πιάνουμε επειδή το **θέλουμε**, όχι
   επειδή μας αναγκάζει ο compiler.
+
+Τι ελέγχει ο compiler όταν μια μέθοδος καλεί κώδικα που μπορεί να πετάξει exception:
+
+```mermaid
+flowchart TD
+    A["Η μέθοδος καλεί κώδικα που<br/>μπορεί να πετάξει exception"] --> B{"Είναι RuntimeException<br/>ή Error;"}
+    B -- "Ναι: unchecked" --> C["Ο compiler δεν ελέγχει τίποτα.<br/>catch μόνο αν το θέλουμε"]
+    B -- "Όχι: checked" --> D{"Το πιάνει με try/catch<br/>ή το δηλώνει με throws;"}
+    D -- "Ναι" --> OK["✔ Κάνει compile"]
+    D -- "Όχι" --> ERR["✘ compile error:<br/>unreported exception"]
+
+    classDef ok fill:#e2f4e2,stroke:#27ae60,color:#000000
+    classDef bad fill:#fde2e2,stroke:#c0392b,color:#000000
+    class C,OK ok
+    class ERR bad
+```
 
 #### Γιατί το τυλίγουμε σε `RuntimeException`
 
@@ -995,6 +1023,40 @@ protected void doPost(HttpServletRequest request, HttpServletResponse response)
 }
 ```
 
+Το `SQLException` **δεν βγαίνει ποτέ** από το repository. Στο όριο ανάμεσα στο repository και τους controllers
+αλλάζει μορφή:
+
+```mermaid
+flowchart LR
+    subgraph REPO["StudentRepository: ξέρει για JDBC"]
+        direction TB
+        J["ps.executeUpdate()"] -- "SQLException<br/>(checked)" --> C["catch (SQLException e)"]
+        C --> W["throw new RuntimeException(μήνυμα, e)"]
+    end
+    subgraph CTRL["Controllers: δεν ξέρουν για JDBC"]
+        D["doGet() / doPost()<br/>χωρίς try/catch<br/>χωρίς throws SQLException"]
+    end
+    W -- "RuntimeException<br/>(unchecked)" --> D
+
+    classDef checked fill:#fde2e2,stroke:#c0392b,color:#000000
+    classDef unchecked fill:#e2f4e2,stroke:#27ae60,color:#000000
+    class J,C checked
+    class W,D unchecked
+```
+
+Το νέο exception **κουβαλά μέσα του** το αρχικό, ως αιτία (cause). Δεν χάνεται τίποτα, απλώς προστίθεται ένα
+«περιτύλιγμα» με το δικό μας μήνυμα:
+
+```mermaid
+flowchart LR
+    R["<b>RuntimeException</b><br/>Αποτυχία αποθήκευσης φοιτητή"] -- "getCause()" --> S["<b>SQLException</b><br/>Duplicate entry '21390001'<br/>for key 'PRIMARY'"]
+
+    classDef checked fill:#fde2e2,stroke:#c0392b,color:#000000
+    classDef unchecked fill:#e2f4e2,stroke:#27ae60,color:#000000
+    class R unchecked
+    class S checked
+```
+
 - Το **`RuntimeException`** είναι **unchecked**: δεν χρειάζεται `throws`, οπότε οι controllers **δεν αλλάζουν
   καθόλου** σε σχέση με το repository που κρατούσε τους φοιτητές στη μνήμη.
 - Το αρχικό `e` περνά ως **αιτία** (cause), οπότε στο log φαίνεται και το πραγματικό λάθος της MySQL (`Caused by:
@@ -1005,12 +1067,33 @@ protected void doPost(HttpServletRequest request, HttpServletResponse response)
 
 Ο controller δεν πιάνει το `RuntimeException`, οπότε αυτό ανεβαίνει προς τα πάνω, από μέθοδο σε μέθοδο:
 
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant T as Tomcat
+    participant S as HttpServlet.service()
+    participant C as StudentFormController.doPost()
+    participant R as StudentRepository.save()
+    participant DB as MySQL
+
+    B->>T: POST (φόρμα φοιτητή)
+    T->>S: service(request, response)
+    S->>C: doPost(request, response)
+    C->>R: save(student)
+    R->>DB: INSERT INTO students ...
+    DB--xR: λάθος, π.χ. διπλό ΑΜ
+    Note over R: SQLException πιάνεται και<br/>τυλίγεται σε RuntimeException
+    R--xC: RuntimeException
+    Note over C: δεν το πιάνει: η doPost σταματά,<br/>το sendRedirect δεν εκτελείται
+    C--xS: RuntimeException
+    Note over S: δεν το πιάνει
+    S--xT: RuntimeException
+    Note over T: το πιάνει, γράφει το stack trace<br/>στο log (μαζί με το Caused by)
+    T-->>B: 500 Internal Server Error
 ```
-StudentRepository.save()        throw new RuntimeException(...)
-  ↑ StudentFormController.doPost()   δεν το πιάνει: η doPost σταματά εδώ
-    ↑ HttpServlet.service()          δεν το πιάνει
-      ↑ Tomcat                       το πιάνει
-```
+
+Τα βέλη με **×** δείχνουν το exception να ανεβαίνει προς τα πάνω: κάθε μέθοδος που δεν το πιάνει τερματίζει
+αμέσως και το δίνει σε αυτήν που την κάλεσε, μέχρι να βρεθεί κάποιος που το πιάνει (εδώ ο Tomcat).
 
 1. Η `doPost` **σταματά** στη γραμμή της `save`. Ό,τι ακολουθεί (π.χ. το `sendRedirect`) **δεν** εκτελείται.
 2. Ο **Tomcat** πιάνει κάθε exception που βγαίνει από ένα Servlet. Γράφει στο log (στο **Output** του NetBeans)
@@ -1036,6 +1119,25 @@ controllers:
 > `catch (Exception e) { System.err.println(e); }` και επιστροφή μιας άδειας λίστας. Έτσι το λάθος **κρύβεται**: αν
 > η βάση έχει πέσει, η λίστα φοιτητών δείχνει «Δεν υπάρχουν φοιτητές ακόμα», σαν να μην υπάρχει κανένα πρόβλημα, και
 > ψάχνουμε για ώρες τι φταίει. Ένα λάθος που δεν ξέρουμε πώς να χειριστούμε το **αφήνουμε να φανεί**.
+
+#### Συνοπτικά: τρεις τρόποι για το `SQLException`
+
+```mermaid
+flowchart TD
+    Q["Το StudentRepository πιάνει<br/>ένα SQLException. Τι κάνει;"]
+    Q --> A["throws SQLException<br/>στην υπογραφή"]
+    Q --> B["catch και<br/>return false / άδεια λίστα"]
+    Q --> C["catch και<br/>throw new RuntimeException(μήνυμα, e)"]
+
+    A --> A1["✘ Κάθε controller χρειάζεται try/catch.<br/>Οι controllers μαθαίνουν για JDBC"]
+    B --> B1["✘ Το λάθος κρύβεται.<br/>Η σελίδα δείχνει «Δεν υπάρχουν φοιτητές»"]
+    C --> C1["✔ Οι controllers δεν αλλάζουν.<br/>Ο Tomcat δίνει 500, το log έχει την αιτία"]
+
+    classDef bad fill:#fde2e2,stroke:#c0392b,color:#000000
+    classDef good fill:#e2f4e2,stroke:#27ae60,color:#000000
+    class A,A1,B,B1 bad
+    class C,C1 good
+```
 
 ### 10.7 Χωρίς `synchronized`
 
