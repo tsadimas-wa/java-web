@@ -1063,6 +1063,20 @@ flowchart LR
   java.sql.SQLException: ...`). Χωρίς το `e` θα βλέπαμε μόνο «Αποτυχία αποθήκευσης φοιτητή» και όχι το **γιατί**.
 - Το μήνυμα λέει **τι** προσπαθούσαμε να κάνουμε (και για ποιον ΑΜ), κάτι που το `SQLException` δεν ξέρει.
 
+Δεν είναι κάτι που επινοήσαμε εδώ: είναι δύο γνωστά patterns μαζί.
+
+- **Exception translation** (ή wrapping): κάθε επίπεδο πετά exceptions που ταιριάζουν στο **δικό του** επίπεδο και
+  δεν αφήνει να περάσουν λεπτομέρειες από το επίπεδο κάτω του. Ο Joshua Bloch το διατυπώνει στο *Effective Java* ως
+  «Throw exceptions appropriate to the abstraction». Το ίδιο κάνει το Spring, που μετατρέπει κάθε `SQLException` σε
+  unchecked `DataAccessException`, και η ίδια η Java με το `UncheckedIOException`, που τυλίγει το `IOException`.
+- **Exception chaining**: το αρχικό exception περνά ως **αιτία** (cause) στο νέο, ώστε να μη χάνεται. Γι' αυτό
+  υπάρχει ο constructor `RuntimeException(String message, Throwable cause)` και η `getCause()`.
+
+Στην πράξη συνήθως δεν πετάμε σκέτο `RuntimeException` αλλά **δική μας** unchecked κλάση, π.χ.
+`class RepositoryException extends RuntimeException`. Έτσι όποιος θέλει μπορεί να πιάσει **μόνο** τα λάθη του
+repository με `catch (RepositoryException e)`, χωρίς να πιάνει μαζί κάθε `NullPointerException` ή άλλο bug. Εδώ
+κρατάμε το `RuntimeException` για απλότητα.
+
 #### Πώς το χειρίζεται το Servlet και ο Tomcat
 
 Ο controller δεν πιάνει το `RuntimeException`, οπότε αυτό ανεβαίνει προς τα πάνω, από μέθοδο σε μέθοδο:
