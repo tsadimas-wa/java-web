@@ -2946,6 +2946,17 @@ public class StudentViewController extends HttpServlet {
 > `Enrollment` ότι το πεδίο `Course course` είναι `@ManyToOne`, και το framework φτιάχνει το `JOIN` και το `Course`. Το
 > σχέδιο όμως, και η απόφαση «ο βαθμός ανήκει στην εγγραφή», μένει δική μας δουλειά.
 
+> **Ο κώδικας μέχρι εδώ:** αν θέλετε το project όπως είναι στο τέλος της ενότητας 13, κατεβάστε το
+> **[studentlab-courses.zip](studentlab-courses.zip)**. Περιέχει ό,τι το [studentlab-db.zip](studentlab-db.zip), και
+> επιπλέον τις `Course` και `Enrollment`, τα `CourseRepository` και `EnrollmentRepository`, τους τρεις controllers των
+> μαθημάτων, τον νέο `StudentViewController`, τις τρεις JSP των μαθημάτων και τις αλλαγές στις `student-view.jsp` και
+> `student-list.jsp`. Την [εξάσκηση με το εξάμηνο](#εξάσκηση-ένα-νέο-πεδίο-εξάμηνο) **δεν** την περιέχει.
+>
+> Το ανοίγετε στο NetBeans όπως το [studentlab-step15.zip](studentlab-step15.zip) στην αρχή του lab. Για να τρέξει
+> χρειάζεται, εκτός από τη βάση και τον πίνακα `students` ([ενότητες 3](#3-δημιουργία-βάσης-και-χρήστη) και
+> [4](#4-ο-πίνακας-students)), και τους πίνακες `courses` και `enrollments` του
+> [13.2](#132-από-το-class-diagram-στους-πίνακες).
+
 ---
 
 ## 14. Επέκταση: connection pool με DataSource
