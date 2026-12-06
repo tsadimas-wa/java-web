@@ -1583,7 +1583,8 @@ NetBeans δείχνουν **κάθε** σημείο που φτιάχνει `Stu
 | 5  | **controllers**   | τι κάνει κάθε URL;                                 | `CourseListController`, `CourseFormController`, `CourseViewController`, αλλαγές στον `StudentViewController` | [13.5](#135-οι-controllers) |
 | 6  | **JSP**           | τι βλέπει ο χρήστης;                               | `course-list.jsp`, `course-form.jsp`, `course-view.jsp`, αλλαγές στις `student-*.jsp` | [13.6](#136-οι-jsp) |
 
-Η [13.7](#137-δοκιμή) δοκιμάζει όλα τα παραπάνω μαζί.
+Η [13.7](#137-δοκιμή) δοκιμάζει όλα τα παραπάνω μαζί, και η [13.8](#138-κοινό-μενού-σε-όλες-τις-σελίδες-τα-jspf)
+προσθέτει ένα κοινό μενού σε όλες τις σελίδες.
 
 Κάθε βήμα χρησιμοποιεί **μόνο** ό,τι αποφασίστηκε στο προηγούμενο. Αν κάτι λείπει στο βήμα 4, το λάθος έγινε
 συνήθως στο βήμα 1.
@@ -1617,11 +1618,14 @@ src/main/
 │       ├── CourseViewController.java         ΝΕΟ   /courses/*
 │       └── StudentViewController.java        ΑΛΛΑΖΕΙ: + μαθήματα, εγγραφή (doPost)
 └── webapp/WEB-INF/views/
+    ├── header.jspf                           ΝΕΟ   (13.8) κοινό <head> και μενού
+    ├── footer.jspf                           ΝΕΟ   (13.8)
     ├── course-list.jsp                       ΝΕΟ
     ├── course-form.jsp                       ΝΕΟ
     ├── course-view.jsp                       ΝΕΟ
     ├── student-view.jsp                      ΑΛΛΑΖΕΙ: + μαθήματα, φόρμα εγγραφής
-    └── student-list.jsp                      ΑΛΛΑΖΕΙ: + link «Μαθήματα»
+    ├── student-list.jsp                      ΑΛΛΑΖΕΙ: + link «Μαθήματα»
+    └── ... (όλες οι JSP)                     ΑΛΛΑΖΟΥΝ (13.8): include header/footer
 ```
 
 ### 13.1 Από τις απαιτήσεις στο class diagram
@@ -2946,11 +2950,178 @@ public class StudentViewController extends HttpServlet {
 > `Enrollment` ότι το πεδίο `Course course` είναι `@ManyToOne`, και το framework φτιάχνει το `JOIN` και το `Course`. Το
 > σχέδιο όμως, και η απόφαση «ο βαθμός ανήκει στην εγγραφή», μένει δική μας δουλειά.
 
+### 13.8 Κοινό μενού σε όλες τις σελίδες: τα `.jspf`
+
+Η εφαρμογή έχει πλέον **επτά** JSP, και η πλοήγηση γίνεται με links σκόρπια στο κάτω μέρος κάθε σελίδας: από τη
+λίστα φοιτητών πάμε στα μαθήματα, από τα μαθήματα πίσω στους φοιτητές, κ.ο.κ. Θέλουμε ένα **μενού** στην κορυφή
+**κάθε** σελίδας, με τις ίδιες επιλογές παντού.
+
+Ο αφελής τρόπος είναι να αντιγράψουμε το ίδιο `<nav>` σε επτά αρχεία. Τότε όμως, για να προσθέσουμε μια επιλογή στο
+μενού, θα αλλάζαμε επτά αρχεία, και αργά ή γρήγορα κάποιο θα ξεχνιόταν. Επιπλέον, κάθε JSP επαναλαμβάνει ήδη το ίδιο
+`<!DOCTYPE>`, `<head>` και `<meta charset>`. Τα κοινά κομμάτια τα βάζουμε σε **ένα** σημείο.
+
+#### Τι είναι το `.jspf`
+
+Ένα **`.jspf`** (*JSP fragment*) είναι ένα **κομμάτι** σελίδας, όχι ολόκληρη σελίδα. Δεν έχει νόημα μόνο του: π.χ.
+ανοίγει ένα `<body>` που δεν το κλείνει. Μια κανονική JSP το «κολλάει» μέσα της με το directive **`include`**:
+
+```jsp
+<%@ include file="/WEB-INF/views/header.jspf" %>
+```
+
+Το `<%@ include %>` κάνει κυριολεκτικά **copy‑paste**: πριν ο Tomcat μετατρέψει τη JSP σε Servlet, βάζει το
+περιεχόμενο του `.jspf` στη θέση της γραμμής `include`. Για τον Tomcat, η σελίδα και το fragment γίνονται **ένα**
+αρχείο:
+
+```mermaid
+flowchart LR
+    H["header.jspf<br/>&lt;!DOCTYPE&gt;, &lt;head&gt;, μενού"] --> P
+    S["student-list.jsp<br/>μόνο το περιεχόμενο της σελίδας"] --> P
+    F["footer.jspf<br/>&lt;/body&gt;&lt;/html&gt;"] --> P
+    P["μία ενιαία JSP<br/>(copy‑paste)"] --> SV["Servlet"] --> HTML["HTML στον browser"]
+```
+
+- Η κατάληξη **`.jspf`** λέει ότι το αρχείο είναι κομμάτι. Ο Tomcat **δεν** το μεταφράζει μόνο του σε Servlet, και
+  επειδή είναι μέσα στο **`WEB-INF/`**, δεν ανοίγει ούτε από τον browser.
+- Επειδή γίνεται copy‑paste, οι «μεταβλητές» είναι **κοινές**: ό,τι ορίσει η σελίδα με `<c:set>` πριν από το
+  `include` το βλέπει το fragment, και ό,τι ορίσει το fragment το βλέπει η σελίδα μετά. Έτσι κάθε σελίδα δίνει στο
+  header τον **δικό της** τίτλο.
+
+> Υπάρχει και το **`<jsp:include page="..."/>`** (action, όχι directive). Αυτό **δεν** κάνει copy‑paste: την ώρα
+> του request καλεί το άλλο αρχείο σαν ξεχωριστή σελίδα και βάζει το αποτέλεσμά του στη θέση του. Τότε όμως οι
+> μεταβλητές της σελίδας (page scope) **δεν** μοιράζονται. Για header και footer προτιμάμε το `<%@ include %>`.
+
+#### Το header
+
+Στο **Web Pages → WEB-INF → views**: δεξί κλικ → **New → Other… → Web → JSP** → όνομα `header`, και στο
+**Options** επιλέξτε **Create as a JSP Segment** (έτσι το NetBeans δίνει κατάληξη `.jspf`). Σβήστε ό,τι έγραψε και
+βάλτε:
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/header.jspf`
+
+```jsp
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- ctx = το context path, δηλαδή "/studentlab". Μετά το include το έχει και η σελίδα. --%>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <title><c:out value="${pageTitle}"/> · Student Lab</title>
+</head>
+<body>
+    <nav>
+        <a href="${ctx}/"><strong>Student Lab</strong></a> |
+        <a href="${ctx}/students">Φοιτητές</a> |
+        <a href="${ctx}/students/new">Νέος φοιτητής</a> |
+        <a href="${ctx}/courses">Μαθήματα</a> |
+        <a href="${ctx}/courses/new">Νέο μάθημα</a>
+    </nav>
+    <hr>
+```
+
+#### Το footer
+
+Με τον ίδιο τρόπο, `footer.jspf`:
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/footer.jspf`
+
+```jsp
+<%@ page pageEncoding="UTF-8" %>
+    <hr>
+    <footer>Student Lab · Εργαστήριο Java Web</footer>
+</body>
+</html>
+```
+
+Το header ανοίγει τα `<html>` και `<body>`, και το footer τα κλείνει. Κανένα από τα δύο δεν είναι σωστό HTML μόνο
+του· σωστό γίνεται μόνο όταν μπουν γύρω από μια σελίδα.
+
+#### Οι σελίδες
+
+Σε **κάθε** μία από τις επτά JSP του `WEB-INF/views` κάνουμε την ίδια αλλαγή. Π.χ. η `student-list.jsp` αρχίζει
+τώρα έτσι:
+
+```jsp
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Φοιτητές</title>
+</head>
+<body>
+    <h1>Φοιτητές</h1>
+```
+
+Το κομμάτι από το `<!DOCTYPE html>` μέχρι και το `<body>` το αντικαθιστούμε με τον τίτλο και το `include`:
+
+**Αρχείο:** `src/main/webapp/WEB-INF/views/student-list.jsp`
+
+```jsp
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="pageTitle" value="Φοιτητές"/>
+<%@ include file="/WEB-INF/views/header.jspf" %>
+    <h1>Φοιτητές</h1>
+```
+
+και στο τέλος του αρχείου, το
+
+```jsp
+</body>
+</html>
+```
+
+γίνεται
+
+```jsp
+<%@ include file="/WEB-INF/views/footer.jspf" %>
+```
+
+Ό,τι υπάρχει ανάμεσα (το `<h1>`, οι πίνακες, οι φόρμες) **δεν αλλάζει**. Ο τίτλος (`pageTitle`) κάθε σελίδας:
+
+| Σελίδα              | `<c:set var="pageTitle" value="..."/>`         |
+|---------------------|------------------------------------------------|
+| `student-list.jsp`  | `Φοιτητές`                                     |
+| `student-form.jsp`  | `Νέος φοιτητής`                                |
+| `student-view.jsp`  | `${student.name} ${student.surname}`           |
+| `student-edit.jsp`  | `Επεξεργασία φοιτητή`                          |
+| `course-list.jsp`   | `Μαθήματα`                                     |
+| `course-form.jsp`   | `Νέο μάθημα`                                   |
+| `course-view.jsp`   | `${course.title}`                              |
+
+Στη `student-view.jsp` και στη `course-view.jsp` ο τίτλος είναι **δυναμικός**: η καρτέλα του browser δείχνει π.χ.
+«Γιώργος Παπαδόπουλος · Student Lab». Το header τον γράφει με `<c:out>`, οπότε είναι ασφαλής ακόμα κι αν το όνομα
+περιέχει `<` ή `&`.
+
+**Τι προσέχουμε:**
+
+- **Η σειρά μετράει.** Το `<%@ taglib prefix="c" %>` πρέπει να είναι **πριν** από το `<c:set>`, και το `<c:set>`
+  **πριν** από το `include`: το header γράφει τον τίτλο τη στιγμή που «εκτελείται», οπότε ο τίτλος πρέπει να υπάρχει
+  ήδη. Στη `student-view.jsp`, το `<c:set>` μπαίνει κάτω και από το taglib `fmt`.
+- **`pageEncoding="UTF-8"` σε κάθε αρχείο.** Το copy‑paste γίνεται αφού διαβαστεί κάθε αρχείο από τον δίσκο, και κάθε
+  αρχείο διαβάζεται **ξεχωριστά**. Χωρίς το δικό του `pageEncoding`, τα ελληνικά του μενού θα έβγαιναν χαλασμένα.
+- **Το `taglib c` και στο header.** Δεν είναι απαραίτητο, αφού η σελίδα το δηλώνει ήδη. Όμως έτσι το fragment
+  στέκεται μόνο του και το NetBeans δεν το βγάζει λάθος. Δύο ίδιες δηλώσεις δεν πειράζουν.
+- **Τα links στο κάτω μέρος των σελίδων** («Λίστα φοιτητών», «Μαθήματα» κ.λπ.) μπορούν να μείνουν ή να σβηστούν: το
+  μενού κάνει πλέον την ίδια δουλειά.
+- **Το `index.html` δεν αλλάζει.** Είναι στατικό HTML και όχι JSP, οπότε δεν μπορεί να κάνει `include`. Το μενού
+  εμφανίζεται σε όλες τις σελίδες που περνούν από controller.
+
+**Δοκιμή:** **Run**, και ανοίξτε <http://localhost:8080/studentlab/students>. Το μενού είναι στην κορυφή, και ο
+τίτλος της καρτέλας είναι «Φοιτητές · Student Lab». Περάστε από όλες τις σελίδες μέσα από το μενού: φοιτητής,
+επεξεργασία, μάθημα, νέο μάθημα. Το μενού είναι ίδιο παντού, και ο τίτλος της καρτέλας αλλάζει. Τέλος, προσθέστε μια
+επιλογή στο `header.jspf` (π.χ. ένα link «Έλεγχος») και κάντε refresh: εμφανίζεται σε **όλες** τις σελίδες, με
+αλλαγή σε **ένα** αρχείο. Μετά σβήστε την.
+
 > **Ο κώδικας μέχρι εδώ:** αν θέλετε το project όπως είναι στο τέλος της ενότητας 13, κατεβάστε το
 > **[studentlab-courses.zip](studentlab-courses.zip)**. Περιέχει ό,τι το [studentlab-db.zip](studentlab-db.zip), και
 > επιπλέον τις `Course` και `Enrollment`, τα `CourseRepository` και `EnrollmentRepository`, τους τρεις controllers των
-> μαθημάτων, τον νέο `StudentViewController`, τις τρεις JSP των μαθημάτων και τις αλλαγές στις `student-view.jsp` και
-> `student-list.jsp`. Την [εξάσκηση με το εξάμηνο](#εξάσκηση-ένα-νέο-πεδίο-εξάμηνο) **δεν** την περιέχει.
+> μαθημάτων, τον νέο `StudentViewController`, τις τρεις JSP των μαθημάτων, τις αλλαγές στις `student-view.jsp` και
+> `student-list.jsp`, και το κοινό μενού του 13.8 (`header.jspf`, `footer.jspf`). Την [εξάσκηση με το εξάμηνο](#εξάσκηση-ένα-νέο-πεδίο-εξάμηνο) **δεν** την περιέχει.
 >
 > Το ανοίγετε στο NetBeans όπως το [studentlab-step15.zip](studentlab-step15.zip) στην αρχή του lab. Για να τρέξει
 > χρειάζεται, εκτός από τη βάση και τον πίνακα `students` ([ενότητες 3](#3-δημιουργία-βάσης-και-χρήστη) και
