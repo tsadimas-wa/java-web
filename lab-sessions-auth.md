@@ -83,7 +83,7 @@ sequenceDiagram
     T-->>B: «Σωστός κωδικός, καλώς ήρθες»
     Note over T: ...και το ξεχνά
     B->>T: GET /studentlab/students/new
-    T-->>B: «Ποιος είσαι; Δεν σε ξέρω.»
+    T-->>B: «Ποιος είσαι#59; Δεν σε ξέρω.»
 ```
 
 Για στατικές σελίδες αυτό είναι πλεονέκτημα: ο server δεν κρατά τίποτα στη μνήμη για κάθε επισκέπτη, οπότε
@@ -206,7 +206,7 @@ sequenceDiagram
     B->>T: POST /studentlab/login (χωρίς cookie)
     T->>S: request.getSession() → δεν υπάρχει, φτιάξε νέο με ID 8F3A...
     T->>S: session.setAttribute("user", maria)
-    T-->>B: 302 Redirect<br/>Set-Cookie: JSESSIONID=8F3A...; Path=/studentlab; HttpOnly
+    T-->>B: 302 Redirect<br/>Set-Cookie: JSESSIONID=8F3A...#59; Path=/studentlab#59; HttpOnly
     B->>T: GET /studentlab/students<br/>Cookie: JSESSIONID=8F3A...
     T->>S: βρες το session 8F3A...
     S-->>T: attributes: user = maria

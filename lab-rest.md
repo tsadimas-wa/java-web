@@ -471,7 +471,7 @@ sequenceDiagram
     participant DB as Repository / MySQL
     C->>T: GET /studentlab/api/students/21390001<br/>Accept: application/json
     T->>J: το /api/* ανήκει στο ServletContainer
-    J->>J: ποια μέθοδος έχει @Path("/students") + @Path("/{am}") + @GET;
+    J->>J: ποια μέθοδος έχει @Path("/students") + @Path("/{am}") + @GET#59;
     J->>R: get(21390001)
     R->>DB: findByAm(21390001)
     DB-->>R: Student
@@ -2120,7 +2120,7 @@ sequenceDiagram
 
     C->>T: POST /library/api/loans<br/>Content-Type: application/json<br/>{"am":21390001,"bookId":6}
     T->>J: /library → εφαρμογή library, /api/* → Jersey
-    J->>J: /loans + POST → LoanResource.create<br/>Content-Type ταιριάζει με @Consumes;
+    J->>J: /loans + POST → LoanResource.create<br/>Content-Type ταιριάζει με @Consumes#59;
     J->>J: Jackson: JSON → LoanRequest
     J->>R: create(request, uriInfo)
     R-->>J: throw ApiException(409, "Δεν υπάρχει διαθέσιμο αντίτυπο...")
