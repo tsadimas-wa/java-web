@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 445" width="850" height="445" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif">
+  <title>SELECT στον πίνακα users: δύο χρήστες με τον ίδιο κωδικό έχουν διαφορετικό salt και διαφορετικό hash</title>
+  <rect width="850" height="445" fill="#fff"/>
+  <rect x="20" y="60" width="790" height="226" rx="8" fill="#fbfbfb" stroke="#555" stroke-width="2"/>
+  <path d="M20,68 a8,8 0 0 1 8,-8 h774 a8,8 0 0 1 8,8 v20 h-790 z" fill="#e4e4e4"/>
+  <line x1="20" y1="88" x2="810" y2="88" stroke="#555" stroke-width="1.5"/>
+  <circle cx="34" cy="74" r="5" fill="#ec6a5e"/>
+  <circle cx="50" cy="74" r="5" fill="#f4bf4f"/>
+  <circle cx="66" cy="74" r="5" fill="#61c554"/>
+  <text x="415.0" y="79.0" font-size="12.5" fill="#333" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">mysql -u studentlab -p studentlab</text>
+  <text x="40" y="110" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="497.3" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">mysql&gt; </tspan><tspan fill="#222">SELECT id, username, password_hash, role FROM users;</tspan></text>
+  <text x="40" y="132" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">+------+----------+--------------------------------------------------------------+------+</tspan></text>
+  <text x="40" y="154" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">| </tspan><tspan fill="#222">id  </tspan><tspan fill="#777"> | </tspan><tspan fill="#222">username</tspan><tspan fill="#777"> | </tspan><tspan fill="#222">password_hash                                               </tspan><tspan fill="#777"> | </tspan><tspan fill="#222">role</tspan><tspan fill="#777"> |</tspan></text>
+  <text x="40" y="176" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">+------+----------+--------------------------------------------------------------+------+</tspan></text>
+  <text x="40" y="198" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">| </tspan><tspan fill="#222">   1</tspan><tspan fill="#777"> | </tspan><tspan fill="#222">maria   </tspan><tspan fill="#777"> | </tspan><tspan fill="#222">$2a$12$</tspan><tspan fill="#d35400">h0xBLc4XCLHIIWaJmRbjwu</tspan><tspan fill="#2e6da4">Z0NYjFI17DWVWzxGNmP7vY0kZCzLjdC</tspan><tspan fill="#777"> | </tspan><tspan fill="#222">USER</tspan><tspan fill="#777"> |</tspan></text>
+  <text x="40" y="220" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">| </tspan><tspan fill="#222">   2</tspan><tspan fill="#777"> | </tspan><tspan fill="#222">nikos   </tspan><tspan fill="#777"> | </tspan><tspan fill="#222">$2a$12$</tspan><tspan fill="#d35400">OI0rDlJdxaxurh8WUBUN3O</tspan><tspan fill="#2e6da4">Ng/lYKuBJav9Tjn1OYC/UAQHEuGQipq</tspan><tspan fill="#777"> | </tspan><tspan fill="#222">USER</tspan><tspan fill="#777"> |</tspan></text>
+  <text x="40" y="242" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="750.1" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">+------+----------+--------------------------------------------------------------+------+</tspan></text>
+  <text x="40" y="264" font-size="14" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve" textLength="109.6" lengthAdjust="spacingAndGlyphs"><tspan fill="#777">2 rows in set</tspan></text>
+  <path d="M208.6,300 v8 h59.0 v-8 M238.1,308 v10" stroke="#555" stroke-width="2" fill="none"/>
+  <text x="238.1" y="338.0" font-size="14.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">αλγόριθμος</text>
+  <text x="238.1" y="358.0" font-size="13" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">και cost</text>
+  <path d="M269.6,300 v8 h183.4 v-8 M361.3,308 v10" stroke="#d35400" stroke-width="2" fill="none"/>
+  <text x="361.3" y="338.0" font-size="14.5" fill="#d35400" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">salt</text>
+  <text x="361.3" y="358.0" font-size="13" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">τυχαίο, νέο κάθε φορά</text>
+  <path d="M455.0,300 v8 h259.3 v-8 M584.6,308 v10" stroke="#2e6da4" stroke-width="2" fill="none"/>
+  <text x="584.6" y="338.0" font-size="14.5" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">hash</text>
+  <text x="584.6" y="358.0" font-size="13" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">του salt + κωδικός</text>
+  <text x="20.0" y="34.0" font-size="18" fill="#222" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">Ίδιος κωδικός (secret123), διαφορετικά hashes</text>
+  <text x="20.0" y="400.0" font-size="14.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">Οι maria και nikos έχουν τον ίδιο κωδικό. Επειδή το salt (πορτοκαλί) είναι διαφορετικό,</text>
+  <text x="20.0" y="422.0" font-size="14.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">βγαίνει και διαφορετικό hash (μπλε). Ο κωδικός secret123 δεν φαίνεται πουθενά.</text>
+</svg>
