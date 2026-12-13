@@ -34,6 +34,29 @@
 
 ---
 
+## Η αρχιτεκτονική με μια ματιά
+
+![Αρχιτεκτονική: ο browser στέλνει requests στον Tomcat. Μέσα στην εφαρμογή, τα φίλτρα ελέγχουν το login και τον ρόλο, οι controllers και τα REST resources καλούν τα repositories, που μιλούν με τη MySQL μέσω JDBC. Οι JSP φτιάχνουν HTML, τα REST resources JSON. Το HttpSession στη μνήμη του Tomcat κρατά τον συνδεδεμένο χρήστη.](../images/assignment-architecture.svg)
+
+Τρία μέρη, που μπορεί να τρέχουν και στον ίδιο υπολογιστή:
+
+- **Browser.** Εδώ δεν τρέχει κώδικας Java. Ο browser δείχνει τις σελίδες HTML, στέλνει τις φόρμες με GET ή POST,
+  και με λίγη JavaScript (`fetch`) ζητά δεδομένα σε JSON από το `/api`. Σε κάθε request στέλνει το cookie
+  `JSESSIONID`, ώστε ο server να ξέρει ποιος είναι.
+- **Tomcat.** Εδώ τρέχει η εφαρμογή σας, ως ένα αρχείο `.war`. Κάθε request περνά **πρώτα** από τα φίλτρα (είναι
+  συνδεδεμένος; είναι ADMIN;). Μετά:
+  - οι σελίδες πηγαίνουν σε έναν **controller**, που καλεί ένα repository και κάνει `forward` σε μια **JSP** για
+    να φτιαχτεί το HTML,
+  - τα `/api/*` πηγαίνουν σε ένα **REST resource**, που καλεί ένα repository και επιστρέφει **JSON**.
+
+  Ο συνδεδεμένος χρήστης κρατιέται στο **HttpSession**, στη μνήμη του Tomcat.
+- **Βάση δεδομένων.** Μόνο τα **repositories** μιλούν με τη βάση, με SQL μέσω JDBC. Τη σύνδεση την ανοίγει
+  **μία** κλάση (`DatabaseConnection`), με τα στοιχεία από το `context.xml`.
+
+Τα ονόματα στο διάγραμμα (`roombooking`, `RoomRepository` κ.λπ.) είναι ενδεικτικά.
+
+---
+
 ## Λειτουργικές απαιτήσεις
 
 ### Α1. Εγγραφή, login, logout

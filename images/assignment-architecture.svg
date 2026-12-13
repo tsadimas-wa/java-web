@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1205 740" width="1205" height="740" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif">
+  <title>Αρχιτεκτονική: ο browser στέλνει requests στον Tomcat. Μέσα στην εφαρμογή, τα φίλτρα ελέγχουν το login, οι controllers και τα REST resources καλούν τα repositories, που μιλούν με τη MySQL μέσω JDBC. Οι JSP φτιάχνουν HTML, τα REST resources JSON. Το session κρατά τον συνδεδεμένο χρήστη.</title>
+  <defs><marker id="a2e6da4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e6da4"/></marker><marker id="a1e8449" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/></marker><marker id="ad35400" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d35400"/></marker><marker id="a7d3c98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d3c98"/></marker><marker id="a555" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+  <rect width="1205" height="740" fill="#fff"/>
+  <text x="20" y="34" font-size="19" fill="#222" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">Η αρχιτεκτονική της εφαρμογής: τι τρέχει πού</text>
+  <text x="20" y="70" font-size="13.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ΤΟΥ ΧΡΗΣΤΗ</text>
+  <text x="330" y="70" font-size="13.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">ΣΤΟΝ SERVER</text>
+  <text x="945" y="70" font-size="13.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">ΣΤΗ ΒΑΣΗ ΔΕΔΟΜΕΝΩΝ</text>
+  <line x1="290" y1="56" x2="290" y2="720" stroke="#ddd" stroke-width="2" stroke-dasharray="4 6"/>
+  <line x1="905" y1="56" x2="905" y2="720" stroke="#ddd" stroke-width="2" stroke-dasharray="4 6"/>
+  <rect x="20" y="90" width="230" height="500" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
+  <path d="M20,98 a8,8 0 0 1 8,-8 h214 a8,8 0 0 1 8,8 v24 h-230 z" fill="#e4e4e4"/>
+  <line x1="20" y1="122" x2="250" y2="122" stroke="#555" stroke-width="1.5"/>
+  <circle cx="36" cy="106" r="5" fill="#ec6a5e"/>
+  <circle cx="52" cy="106" r="5" fill="#f4bf4f"/>
+  <circle cx="68" cy="106" r="5" fill="#61c554"/>
+  <text x="155.0" y="111" font-size="13" fill="#333" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Browser</text>
+  <rect x="35" y="150" width="200" height="92" rx="8" fill="#2e6da414" stroke="#2e6da4" stroke-width="2"/>
+  <text x="135.0" y="172" font-size="14.5" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Σελίδες HTML</text>
+  <text x="135.0" y="192" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">φτιαγμένες από τις JSP</text>
+  <text x="135.0" y="209" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">φόρμες → GET / POST</text>
+  <text x="135.0" y="226" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">λίγο CSS</text>
+  <rect x="35" y="262" width="200" height="76" rx="8" fill="#d3540014" stroke="#d35400" stroke-width="2"/>
+  <text x="135.0" y="284" font-size="14.5" fill="#d35400" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">JavaScript</text>
+  <text x="135.0" y="304" font-size="12" fill="#333" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">fetch(&quot;/api/...&quot;)</text>
+  <text x="135.0" y="321" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">→ ενημερώνει τη σελίδα</text>
+  <rect x="35" y="358" width="200" height="76" rx="8" fill="#7d3c9814" stroke="#7d3c98" stroke-width="2"/>
+  <text x="135.0" y="380" font-size="14.5" fill="#7d3c98" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Cookie</text>
+  <text x="135.0" y="400" font-size="12" fill="#333" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">JSESSIONID=8F3A...</text>
+  <text x="135.0" y="417" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">σε κάθε request</text>
+  <text x="135.0" y="470" font-size="12.5" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle" font-style="italic">Τίποτα από τον κώδικα Java</text>
+  <text x="135.0" y="488" font-size="12.5" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle" font-style="italic">δεν τρέχει εδώ: ο browser</text>
+  <text x="135.0" y="506" font-size="12.5" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle" font-style="italic">βλέπει μόνο HTML και JSON.</text>
+  <rect x="330" y="90" width="530" height="630" rx="10" fill="#fafafa" stroke="#555" stroke-width="2"/>
+  <text x="346" y="114" font-size="15" fill="#222" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">Apache Tomcat</text>
+  <text x="844" y="114" font-size="12.5" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="end">JVM, θύρα 8080</text>
+  <rect x="345" y="125" width="500" height="495" rx="8" fill="#fff" stroke="#555" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="359" y="146" font-size="13" fill="#333" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">η εφαρμογή σας: roombooking.war</text>
+  <rect x="360" y="160" width="470" height="58" rx="8" fill="#7d3c9814" stroke="#7d3c98" stroke-width="2"/>
+  <text x="595.0" y="182" font-size="14.5" fill="#7d3c98" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Φίλτρα (Filters)</text>
+  <text x="595.0" y="202" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">AuthenticationFilter: login;  AdminFilter: ρόλος ADMIN, αλλιώς 403</text>
+  <rect x="533" y="262" width="137" height="96" rx="8" fill="#2e6da414" stroke="#2e6da4" stroke-width="2"/>
+  <text x="601.5" y="284" font-size="14.5" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Controllers</text>
+  <text x="601.5" y="304" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Servlets</text>
+  <text x="601.5" y="321" font-size="12" fill="#333" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">/rooms /bookings</text>
+  <text x="601.5" y="338" font-size="12" fill="#333" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">/login /admin/…</text>
+  <rect x="685" y="262" width="145" height="96" rx="8" fill="#d3540014" stroke="#d35400" stroke-width="2"/>
+  <text x="757.5" y="284" font-size="14.5" fill="#d35400" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">REST resources</text>
+  <text x="757.5" y="304" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Jersey, /api/*</text>
+  <text x="757.5" y="321" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">επιστρέφουν</text>
+  <text x="757.5" y="338" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">JSON (Jackson)</text>
+  <rect x="360" y="262" width="118" height="96" rx="8" fill="#2e6da414" stroke="#2e6da4" stroke-width="2"/>
+  <text x="419.0" y="284" font-size="14.5" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">JSP (View)</text>
+  <text x="419.0" y="304" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">WEB-INF/views</text>
+  <text x="419.0" y="321" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">JSTL + EL</text>
+  <text x="419.0" y="338" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">→ HTML</text>
+  <rect x="533" y="400" width="297" height="70" rx="8" fill="#1e844914" stroke="#1e8449" stroke-width="2"/>
+  <text x="681.5" y="422" font-size="14.5" fill="#1e8449" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Repositories (όλη η SQL)</text>
+  <text x="681.5" y="442" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">UserRepository, RoomRepository,</text>
+  <text x="681.5" y="459" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">BookingRepository</text>
+  <rect x="360" y="400" width="118" height="70" rx="8" fill="#f4f4f4" stroke="#555" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="419.0" y="422" font-size="14.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Model</text>
+  <text x="419.0" y="442" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">User, Room,</text>
+  <text x="419.0" y="459" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">Booking</text>
+  <rect x="533" y="512" width="297" height="70" rx="8" fill="#1e844914" stroke="#1e8449" stroke-width="2"/>
+  <text x="681.5" y="534" font-size="14.5" fill="#1e8449" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">DatabaseConnection</text>
+  <text x="681.5" y="554" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">getConnection(): μία σύνδεση JDBC</text>
+  <rect x="360" y="512" width="118" height="70" rx="8" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+  <text x="419.0" y="534" font-size="14.5" fill="#555" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">context.xml</text>
+  <text x="419.0" y="554" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">URL, χρήστης,</text>
+  <text x="419.0" y="571" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">κωδικός</text>
+  <rect x="345" y="638" width="500" height="64" rx="8" fill="#7d3c9810" stroke="#7d3c98" stroke-width="2"/>
+  <text x="595.0" y="660" font-size="14.5" fill="#7d3c98" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">HttpSession (στη μνήμη του Tomcat)</text>
+  <text x="595.0" y="680" font-size="12.5" fill="#333" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">ένα ανά browser · κρατά τον συνδεδεμένο χρήστη (user)</text>
+  <rect x="945" y="300" width="240" height="290" rx="10" fill="#fafafa" stroke="#555" stroke-width="2"/>
+  <text x="1065.0" y="326" font-size="15" fill="#222" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">MySQL server</text>
+  <text x="1065.0" y="344" font-size="12" fill="#555" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">(ή PostgreSQL, SQLite), θύρα 3306</text>
+  <path d="M980.0,370 v180 a85,14 0 0 0 170,0 v-180" fill="#1e844914" stroke="#1e8449" stroke-width="2"/>
+  <ellipse cx="1065.0" cy="370" rx="85" ry="14" fill="#fff" stroke="#1e8449" stroke-width="2"/>
+  <text x="1065.0" y="412" font-size="13.5" fill="#1e8449" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">βάση roombooking</text>
+  <rect x="1010.0" y="432" width="110" height="26" rx="4" fill="#fff" stroke="#1e8449" stroke-width="1.3"/>
+  <text x="1065.0" y="450" font-size="13" fill="#222" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">users</text>
+  <rect x="1010.0" y="466" width="110" height="26" rx="4" fill="#fff" stroke="#1e8449" stroke-width="1.3"/>
+  <text x="1065.0" y="484" font-size="13" fill="#222" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">rooms</text>
+  <rect x="1010.0" y="500" width="110" height="26" rx="4" fill="#fff" stroke="#1e8449" stroke-width="1.3"/>
+  <text x="1065.0" y="518" font-size="13" fill="#222" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle">bookings</text>
+  <path d="M250,190 L360,190" stroke="#2e6da4" stroke-width="2" fill="none" marker-end="url(#a2e6da4)" marker-start="url(#a2e6da4)"/>
+  <text x="305.0" y="166" font-size="11" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">σελίδες:</text>
+  <text x="305.0" y="180" font-size="11" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">GET/POST ⇄ HTML</text>
+  <path d="M250,300 L272,300 L272,210 L360,210" stroke="#d35400" stroke-width="2" fill="none" marker-end="url(#ad35400)" marker-start="url(#ad35400)"/>
+  <text x="280" y="244" font-size="11" fill="#d35400" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">fetch /api</text>
+  <text x="280" y="259" font-size="11" fill="#d35400" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">⇄ JSON</text>
+  <path d="M601.5,218 L601.5,262" stroke="#7d3c98" stroke-width="2" fill="none" marker-end="url(#a7d3c98)"/>
+  <path d="M757.5,218 L757.5,262" stroke="#7d3c98" stroke-width="2" fill="none" marker-end="url(#a7d3c98)"/>
+  <text x="609.5" y="245" font-size="11" fill="#7d3c98" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">αν επιτρέπεται</text>
+  <path d="M533,310 L478,310" stroke="#2e6da4" stroke-width="2" fill="none" marker-end="url(#a2e6da4)"/>
+  <text x="505.5" y="302" font-size="10.5" fill="#2e6da4" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">forward</text>
+  <path d="M601.5,358 L601.5,400" stroke="#1e8449" stroke-width="2" fill="none" marker-end="url(#a1e8449)"/>
+  <path d="M757.5,358 L757.5,400" stroke="#1e8449" stroke-width="2" fill="none" marker-end="url(#a1e8449)"/>
+  <path d="M601.5,470 L601.5,512" stroke="#1e8449" stroke-width="2" fill="none" marker-end="url(#a1e8449)"/>
+  <text x="609.5" y="495" font-size="11" fill="#1e8449" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="start">getConnection()</text>
+  <path d="M478,547 L533,547" stroke="#555" stroke-width="2" fill="none" marker-end="url(#a555)" stroke-dasharray="6 4"/>
+  <path d="M830,435 L945,435" stroke="#1e8449" stroke-width="2" fill="none" marker-end="url(#a1e8449)" marker-start="url(#a1e8449)"/>
+  <text x="889.5" y="425" font-size="11" fill="#1e8449" font-weight="bold" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">SQL μέσω JDBC</text>
+  <text x="889.5" y="452" font-size="10.5" fill="#1e8449" font-weight="normal" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif" text-anchor="middle">PreparedStatement</text>
+</svg>
