@@ -203,22 +203,32 @@ sequenceDiagram
     participant B as Browser
     participant T as Tomcat
     participant S as Sessions στη μνήμη του Tomcat
-    B->>T: POST /studentlab/login (χωρίς cookie)
-    T->>S: request.getSession() → δεν υπάρχει, φτιάξε νέο με ID 8F3A...
+    B->>T: GET /studentlab/login (χωρίς cookie)
+    T->>S: login.jsp → getSession() → δεν υπάρχει, φτιάξε νέο με ID 8F3A...
+    T-->>B: 200 OK, η φόρμα login<br/>Set-Cookie: JSESSIONID=8F3A...#59; Path=/studentlab#59; HttpOnly
+    Note over S: session 8F3A... (άδειο)
+    B->>T: POST /studentlab/login<br/>Cookie: JSESSIONID=8F3A...
+    T->>S: getSession() → βρες το session 8F3A...
+    T->>S: changeSessionId() → το 8F3A... γίνεται C71E...
     T->>S: session.setAttribute("user", maria)
-    T-->>B: 302 Redirect<br/>Set-Cookie: JSESSIONID=8F3A...#59; Path=/studentlab#59; HttpOnly
-    B->>T: GET /studentlab/students<br/>Cookie: JSESSIONID=8F3A...
-    T->>S: βρες το session 8F3A...
+    T-->>B: 302 Redirect<br/>Set-Cookie: JSESSIONID=C71E...#59; Path=/studentlab#59; HttpOnly
+    Note over S: session C71E... (user = maria)
+    B->>T: GET /studentlab/students<br/>Cookie: JSESSIONID=C71E...
+    T->>S: βρες το session C71E...
     S-->>T: attributes: user = maria
     T-->>B: 200 OK, «Συνδεδεμένη: maria»
 ```
 
-1. **Πρώτη φορά:** ο κώδικάς μας καλεί `request.getSession()`. Ο Tomcat δεν βρίσκει cookie `JSESSIONID` στο request,
-   οπότε δημιουργεί ένα νέο αντικείμενο `HttpSession` στη μνήμη του, του δίνει ένα τυχαίο ID, και προσθέτει στην
-   απάντηση `Set-Cookie: JSESSIONID=...`.
+1. **Πρώτη φορά (`GET /login`):** η σελίδα του login είναι JSP, και κάθε JSP καλεί από μόνη της
+   `request.getSession()` (3.2). Ο Tomcat δεν βρίσκει cookie `JSESSIONID` στο request, οπότε δημιουργεί ένα νέο
+   αντικείμενο `HttpSession` στη μνήμη του, του δίνει ένα τυχαίο ID, και προσθέτει στην απάντηση
+   `Set-Cookie: JSESSIONID=...`. Το session υπάρχει, αλλά είναι **άδειο**: ο χρήστης δεν έχει κάνει ακόμα login.
 2. **Κάθε επόμενο request:** ο browser στέλνει μόνος του το cookie. Ο Tomcat διαβάζει το ID, βρίσκει το session με
    αυτό το ID στη μνήμη, και το «κολλάει» στο request. Ο κώδικάς μας το παίρνει πάλι με `request.getSession()`, και
    τα attributes είναι εκεί.
+3. **Το login (`POST /login`)** δεν φτιάχνει νέο session: βρίσκει το άδειο που υπάρχει ήδη, του δίνει **νέο ID**
+   (`changeSessionId()`) και βάζει μέσα το attribute `user`. Η απάντηση έχει νέο `Set-Cookie` με το νέο ID, και από
+   εκεί και πέρα ο browser στέλνει αυτό. Γιατί αλλάζουμε το ID το εξηγούμε στην [ενότητα 7.1](#71-session-fixation-λίγο-πιο-αναλυτικά).
 
 Το session είναι λοιπόν δύο πράγματα μαζί: ένα **cookie** (για να ξέρει ο Tomcat **ποιος** browser είναι) και ένα
 **Map στον server** (για να ξέρει **τι** θυμάται για αυτόν).
@@ -284,18 +294,37 @@ sequenceDiagram
 
 ## 4. Request, session, application: πόσο ζει ένα attribute
 
-Έχουμε ήδη χρησιμοποιήσει το `request.setAttribute(...)` για να δώσει ο controller δεδομένα στη JSP. Το session είναι
-ένα **δεύτερο** μέρος όπου μπαίνουν attributes, με μεγαλύτερη διάρκεια. Υπάρχει κι ένα τρίτο. Λέγονται **scopes**
-(εμβέλειες):
+Έχουμε ήδη χρησιμοποιήσει το `request.setAttribute(...)` για να δώσει ο controller δεδομένα στη JSP. Στην ενότητα 3
+είδαμε ότι και το session έχει `setAttribute(...)`. Δεν είναι σύμπτωση: η Java έχει **τρία** αντικείμενα που
+κρατούν attributes, και όλα έχουν τις **ίδιες** μεθόδους:
 
-| Scope | Πόσο ζει | Ποιος το βλέπει | Java | EL |
+```java
+request.setAttribute("x", value);                       // HttpServletRequest
+request.getSession().setAttribute("x", value);          // HttpSession
+getServletContext().setAttribute("x", value);           // ServletContext: η εφαρμογή συνολικά
+```
+
+Κάθε ένα είναι σαν ένα `Map<String, Object>` (`setAttribute`, `getAttribute`, `removeAttribute`). Η διαφορά τους
+είναι **μία**: πόσο ζει το αντικείμενο που κρατά το `Map`, άρα πόσο ζει και ό,τι βάλουμε μέσα του, και ποιος το
+βλέπει.
+
+Αυτή τη διαφορά λέμε **scope** (εμβέλεια). Το scope **δεν** είναι κάτι τέταρτο, δίπλα στο request και στο session.
+Είναι η **απάντηση στην ερώτηση** «σε **ποιο** από τα τρία αντικείμενα έβαλα το attribute;». «Το `user` είναι στο
+session scope» σημαίνει απλώς «έγινε `session.setAttribute("user", ...)`». Οι μέθοδοι είναι ίδιες· αλλάζει μόνο
+πού το βάζουμε:
+
+| Scope (σε ποιο αντικείμενο) | Πόσο ζει | Ποιος το βλέπει | Java | EL |
 |-------|----------|-----------------|------|----|
-| **request** | ένα request (και ό,τι γίνει `forward` μέσα του) | μόνο αυτό το request | `request.setAttribute(...)` | `${requestScope.x}` |
-| **session** | μέχρι logout ή timeout | όλα τα requests **του ίδιου browser** | `request.getSession().setAttribute(...)` | `${sessionScope.x}` |
-| **application** | όσο τρέχει η εφαρμογή | **όλοι** οι χρήστες | `getServletContext().setAttribute(...)` | `${applicationScope.x}` |
+| **request** (`HttpServletRequest`) | ένα request (και ό,τι γίνει `forward` μέσα του) | μόνο αυτό το request | `request.setAttribute(...)` | `${requestScope.x}` |
+| **session** (`HttpSession`) | μέχρι logout ή timeout | όλα τα requests **του ίδιου browser** | `request.getSession().setAttribute(...)` | `${sessionScope.x}` |
+| **application** (`ServletContext`) | όσο τρέχει η εφαρμογή | **όλοι** οι χρήστες | `getServletContext().setAttribute(...)` | `${applicationScope.x}` |
 
-Όταν μια JSP γράφει σκέτο `${user}`, το EL ψάχνει με αυτή τη σειρά: page → **request** → **session** →
-application, και κρατά το **πρώτο** που βρει. Άρα, αν ο controller του login βάλει τον χρήστη στο session, το
+> Υπάρχει κι ένα τέταρτο, μικρότερο από όλα, το **page** scope: ζει μόνο όσο εκτελείται **μία** JSP (εκεί μπαίνει,
+> π.χ., η μεταβλητή ενός `<c:forEach var="s">`). Από τον controller δεν το βλέπουμε ποτέ.
+
+Αφού το scope είναι απλώς «σε ποιο Map», το **ίδιο** όνομα μπορεί να υπάρχει σε δύο scopes ταυτόχρονα, με
+διαφορετικές τιμές. Όταν μια JSP γράφει σκέτο `${user}`, χωρίς να πει scope, το EL ψάχνει από το μικρότερο στο
+μεγαλύτερο: page → **request** → **session** → application, και κρατά το **πρώτο** που βρει. Άρα, αν ο controller του login βάλει τον χρήστη στο session, το
 `${user.username}` δουλεύει σε **κάθε** JSP, χωρίς ο κάθε controller να κάνει `request.setAttribute("user", ...)`.
 Αυτό θα εκμεταλλευτούμε στο `header.jspf`.
 
@@ -318,40 +347,51 @@ application, και κρατά το **πρώτο** που βρει. Άρα, αν
 
 ## 5. Ρυθμίσεις του session στο web.xml
 
-Ο Tomcat έχει λογικές προεπιλογές, αλλά είναι καλή πρακτική οι ρυθμίσεις του session να είναι **γραμμένες** στο
-`web.xml`, ώστε να φαίνονται και να μην εξαρτώνται από τον server. Μέσα στο `<web-app>`:
+Το cookie `JSESSIONID` το φτιάχνει ο Tomcat, όχι ο κώδικάς μας. Πώς θα είναι (πόσο ζει, ποιες ιδιότητες του 2.1 έχει)
+το ρυθμίζουμε στο `web.xml`, μέσα στο `<web-app>`:
 
 ```xml
 <session-config>
-    <!-- Λεπτά αδράνειας μέχρι να λήξει το session -->
+    <!-- 1. Μετά από 30 λεπτά αδράνειας το session λήγει -->
     <session-timeout>30</session-timeout>
+
+    <!-- 2. Οι ιδιότητες του cookie JSESSIONID -->
     <cookie-config>
-        <!-- Η JavaScript δεν διαβάζει το JSESSIONID -->
         <http-only>true</http-only>
-        <!-- Το cookie δεν στέλνεται σε POST που ξεκινά από άλλο site -->
         <attribute>
             <attribute-name>SameSite</attribute-name>
             <attribute-value>Lax</attribute-value>
         </attribute>
     </cookie-config>
-    <!-- Το session ID μόνο σε cookie, ποτέ μέσα στο URL -->
+
+    <!-- 3. Το session ID ταξιδεύει μόνο σε cookie -->
     <tracking-mode>COOKIE</tracking-mode>
 </session-config>
 ```
 
-| Στοιχείο | Τι κάνει |
-|----------|----------|
-| `<session-timeout>` | Λεπτά αδράνειας. **Προσοχή:** εδώ σε **λεπτά**, ενώ η `setMaxInactiveInterval` του 3.3 θέλει **δευτερόλεπτα**. Το 30 είναι και η προεπιλογή του Tomcat. |
-| `<http-only>` | Βάζει `HttpOnly` στο `JSESSIONID` (ενότητα 2.1). Ο Tomcat το κάνει ήδη από προεπιλογή· το γράφουμε για να φαίνεται. |
-| `<attribute>` | Οποιαδήποτε άλλη ιδιότητα του cookie. Εδώ `SameSite=Lax` (ενότητα 7). Υπάρχει από το **Servlet 6.0** (Tomcat 10.1 και μετά). |
-| `<tracking-mode>COOKIE` | Το session ID μεταφέρεται **μόνο** με cookie. Χωρίς αυτό, αν ο browser δεν δέχεται cookies, ο Tomcat κολλά το ID μέσα στα URLs (`/students;jsessionid=8F3A...`). Εκεί όμως το ID φαίνεται, μένει στο ιστορικό και στα logs, και φεύγει σε άλλα sites μέσω του header `Referer`. |
+Τρεις ρυθμίσεις:
 
-Θα μπορούσαμε να βάλουμε και `<secure>true</secure>`, ώστε το cookie να στέλνεται μόνο με HTTPS. Στο εργαστήριο
-τρέχουμε σε `http://localhost`, άρα με `secure` ο browser **δεν** θα έστελνε ποτέ το cookie, και το login δεν θα
-δούλευε. Σε μια πραγματική εφαρμογή, που τρέχει πάντα σε HTTPS, το βάζουμε οπωσδήποτε.
+1. **`<session-timeout>`**: πόσα **λεπτά** αδράνειας μέχρι να λήξει το session (3.4). Το 30 είναι και η προεπιλογή.
+   Προσοχή: εδώ λεπτά, ενώ η `setMaxInactiveInterval` (3.3) θέλει **δευτερόλεπτα**.
+2. **`<cookie-config>`**: οι ιδιότητες που θα έχει το `JSESSIONID` (ενότητα 2.1). Στον browser θα φαίνεται έτσι:
 
-> Μετά από αλλαγή στο `web.xml` κάντε **Clean and Build** και **Run**: ο Tomcat το διαβάζει μόνο όταν ξεκινά η
-> εφαρμογή.
+   ```http
+   Set-Cookie: JSESSIONID=8F3A...; Path=/studentlab; HttpOnly; SameSite=Lax
+   ```
+
+   - **`HttpOnly`**: η JavaScript δεν μπορεί να διαβάσει το cookie.
+   - **`SameSite=Lax`**: το cookie **δεν** στέλνεται όταν μια φόρμα σε **άλλο** site κάνει POST στη δική μας
+     εφαρμογή. Στα κανονικά links στέλνεται κανονικά.
+
+   Και τα δύο είναι άμυνες σε επιθέσεις που θα δούμε στην ενότητα 7.
+3. **`<tracking-mode>COOKIE`**: το session ID πηγαίνει **μόνο** σε cookie. Χωρίς αυτό, ο Tomcat μπορεί να το βάλει
+   μέσα στο URL (`/students;jsessionid=8F3A...`), όπου φαίνεται και μένει στο ιστορικό.
+
+> **Και το `Secure`;** Θα το βάζαμε με `<secure>true</secure>`, ώστε το cookie να στέλνεται μόνο με HTTPS. Εμείς
+> τρέχουμε σε `http://localhost`, οπότε ο browser δεν θα το έστελνε ποτέ, και το login δεν θα δούλευε. Σε μια
+> πραγματική εφαρμογή (πάντα HTTPS) το βάζουμε οπωσδήποτε.
+
+> Ο Tomcat διαβάζει το `web.xml` μόνο όταν ξεκινά η εφαρμογή: μετά από αλλαγή, **Clean and Build** και **Run**.
 
 ---
 
@@ -403,7 +443,7 @@ application, και κρατά το **πρώτο** που βρει. Άρα, αν
 | **Session hijacking μέσω XSS** | Περνά JavaScript στη σελίδα (π.χ. ως «όνομα φοιτητή»), που διαβάζει το `document.cookie` και του το στέλνει. | `HttpOnly` στο cookie, και `<c:out>` σε κάθε τιμή που γράφουμε στη σελίδα. |
 | **Υποκλοπή στο δίκτυο** | Σε ανοιχτό Wi‑Fi διαβάζει τα requests, και μαζί το cookie (και τον κωδικό του login). | HTTPS παντού, και `Secure` στο cookie. |
 | **Session fixation** | Βάζει το θύμα να χρησιμοποιήσει ένα session ID που **ξέρει ήδη** ο επιτιθέμενος. Το θύμα κάνει login, και το ID αυτό γίνεται «συνδεδεμένο». | Μετά από επιτυχημένο login: **`request.changeSessionId()`**. |
-| **CSRF** (Cross‑Site Request Forgery) | Μια κακόβουλη σελίδα έχει μια κρυφή φόρμα που κάνει POST στο `/students/delete`. Ο browser του θύματος στέλνει μαζί και το cookie του, άρα το request περνά ως δικό του. | `SameSite=Lax` στο cookie, αλλαγές **μόνο** με POST (ποτέ με GET), και σε σοβαρές εφαρμογές ένα CSRF token σε κάθε φόρμα. |
+| **CSRF** (Cross‑Site Request Forgery) | Μια κακόβουλη σελίδα έχει μια κρυφή φόρμα που κάνει POST στο `/students/delete`. Ο browser του θύματος στέλνει μαζί και το cookie του, άρα το request περνά ως δικό του. | `SameSite=Lax` στο cookie, αλλαγές **μόνο** με POST (ποτέ με GET), και σε σοβαρές εφαρμογές ένα CSRF token σε κάθε φόρμα (7.3). |
 | **Διαρροή της βάσης** | Κλέβει τον πίνακα `users` και διαβάζει τους κωδικούς. Οι περισσότεροι άνθρωποι χρησιμοποιούν τον ίδιο κωδικό και αλλού. | Ποτέ κωδικός σε απλό κείμενο: μόνο **hash με salt**, με αργό αλγόριθμο (7.2). |
 | **User enumeration** | Δοκιμάζει usernames στο login και κοιτάζει το μήνυμα: «δεν υπάρχει χρήστης» ή «λάθος κωδικός». Έτσι μαθαίνει ποιοι λογαριασμοί υπάρχουν. | **Ίδιο** μήνυμα και στις δύο περιπτώσεις: «Λάθος username ή κωδικός». |
 
@@ -444,13 +484,42 @@ request.changeSessionId();     // ίδιο session, ίδια attributes, νέο 
 
 1. **Salt.** Αν κάνουμε απλώς `SHA-256("123456")`, το αποτέλεσμα είναι **πάντα** το ίδιο. Δύο χρήστες με τον ίδιο
    κωδικό έχουν το ίδιο hash, και υπάρχουν έτοιμοι πίνακες με τα hashes εκατομμυρίων συνηθισμένων κωδικών. Γι' αυτό,
-   για κάθε χρήστη δημιουργούμε ένα τυχαίο **salt** και κάνουμε hash το `salt + κωδικός`. Το salt αποθηκεύεται μαζί
-   με το hash· δεν είναι μυστικό, απλώς κάνει κάθε hash μοναδικό.
+   **κάθε φορά που αποθηκεύουμε έναν κωδικό** (εγγραφή ή αλλαγή κωδικού) δημιουργούμε ένα **νέο** τυχαίο **salt** και
+   κάνουμε hash το `salt + κωδικός`. Έτσι δύο χρήστες με τον ίδιο κωδικό έχουν διαφορετικά hashes, και ο ίδιος
+   χρήστης παίρνει νέο salt ακόμα κι αν ξαναβάλει τον ίδιο κωδικό. Το salt δεν είναι μυστικό, απλώς κάνει κάθε hash
+   μοναδικό (δείτε παρακάτω πού αποθηκεύεται).
 2. **Αργός αλγόριθμος.** Το SHA‑256 φτιάχτηκε για να είναι **γρήγορο**: μια κάρτα γραφικών υπολογίζει δισεκατομμύρια
    το δευτερόλεπτο, άρα δοκιμάζει πολύ γρήγορα όλους τους πιθανούς κωδικούς. Για κωδικούς χρησιμοποιούμε αλγορίθμους
    που είναι **σκόπιμα αργοί** (επαναλαμβάνουν τον υπολογισμό χιλιάδες φορές): **PBKDF2**, **bcrypt**, **scrypt** ή
    **Argon2**. Για τον χρήστη που κάνει login, μερικά εκατοστά του δευτερολέπτου δεν φαίνονται. Για κάποιον που
    δοκιμάζει δισεκατομμύρια κωδικούς, η διαφορά είναι χρόνια.
+
+**Πού αποθηκεύεται το salt;** Στη **βάση**, στην ίδια γραμμή με τον χρήστη, μαζί με το hash. Πρέπει να το
+αποθηκεύσουμε: στο login θα ξανακάνουμε hash τον κωδικό που έδωσε ο χρήστης, και για να βγει το ίδιο αποτέλεσμα
+χρειαζόμαστε το **ίδιο** salt που χρησιμοποιήθηκε στην εγγραφή.
+
+Δεν χρειάζεται όμως ξεχωριστή στήλη. Το bcrypt, που θα χρησιμοποιήσουμε, βγάζει **ένα** String που περιέχει τα
+πάντα, και αυτό το String μπαίνει στη στήλη `password_hash`:
+
+```
+ id | username | password_hash
+----+----------+----------------------------------------------------------------
+  1 | maria    | $2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW
+                 └──┬──┘└─────────┬──────────┘└──────────────┬──────────────┘
+                    │             │                          │
+               αλγόριθμος   salt (τυχαίο,                hash του
+                και cost   διαφορετικό για            salt + κωδικός
+                            κάθε χρήστη)
+```
+
+Στο login, η εφαρμογή διαβάζει αυτό το String, παίρνει από μέσα το salt και το cost, κάνει hash τον κωδικό που
+έδωσε ο χρήστης με αυτά, και συγκρίνει με το τελευταίο κομμάτι.
+
+**Μα αν κλαπεί η βάση, ο επιτιθέμενος έχει και το salt.** Ναι, και δεν πειράζει. Το salt δεν υπάρχει για να είναι
+κρυφό, αλλά για να κάνει κάθε hash **μοναδικό**. Οι έτοιμοι πίνακες με hashes συνηθισμένων κωδικών είναι
+φτιαγμένοι **χωρίς** salt, άρα είναι άχρηστοι. Και επειδή κάθε χρήστης έχει άλλο salt, ο επιτιθέμενος πρέπει να
+δοκιμάσει τους πιθανούς κωδικούς για **κάθε χρήστη χωριστά**, με τον αργό αλγόριθμο. Τη δουλειά αυτή τη
+δυσκολεύει ο αργός αλγόριθμος (σημείο 2), όχι η μυστικότητα του salt.
 
 | Πώς αποθηκεύεται | Αν κλαπεί η βάση |
 |------------------|------------------|
@@ -462,6 +531,34 @@ request.changeSessionId();     // ίδιο session, ίδια attributes, νέο 
 > `WHERE password = SHA2(?, 256)`, δηλαδή hash **μέσα στη MySQL**. Έχει δύο προβλήματα: είναι hash **χωρίς salt**
 > και **γρήγορο** (η δεύτερη γραμμή του πίνακα), και ο κωδικός ταξιδεύει ως απλό κείμενο μέχρι τη βάση, όπου μπορεί
 > να γραφτεί σε logs. Εμείς κάνουμε το hash **στη Java**, πριν μιλήσουμε με τη βάση.
+
+### 7.3 CSRF και SameSite, λίγο πιο αναλυτικά
+
+Ο browser στέλνει ένα cookie σε **κάθε** request προς το site του, όποια σελίδα κι αν το ξεκίνησε. Αν είστε
+συνδεδεμένοι στο `studentlab` και ανοίξετε μια σελίδα στο `evil.com`, μια φόρμα εκεί μπορεί να κάνει POST στο
+`http://localhost:8080/studentlab/students/delete`, και ο browser θα κολλήσει πάνω του το **δικό σας**
+`JSESSIONID`. Για τον server, το request είναι δικό σας.
+
+Η ιδιότητα `SameSite` του cookie (που βάλαμε στο `web.xml`, ενότητα 5) λέει στον browser πότε **να μη** στέλνει το
+cookie, όταν το request ξεκινά από **άλλο** site:
+
+| Τιμή | Request από άλλο site: στέλνεται το cookie; | Τι σημαίνει για τον χρήστη |
+|------|---------------------------------------------|----------------------------|
+| `Strict` | **Ποτέ** | Ασφαλέστατο, αλλά ενοχλητικό: αν πατήσετε ένα link προς την εφαρμογή από ένα email ή από το Google, φτάνετε **αποσυνδεδεμένοι**, γιατί το cookie δεν στάλθηκε. |
+| `Lax` | **Μόνο** όταν ο χρήστης **πλοηγείται** στη σελίδα μας με **GET**: πατά ένα link ή γράφει το URL. **Όχι** σε POST, ούτε σε requests που κάνει «κρυφά» μια σελίδα (`<img>`, `<iframe>`, `fetch`). | Τα links από άλλα sites δουλεύουν κανονικά (είστε συνδεδεμένοι), αλλά μια φόρμα POST από το `evil.com` φτάνει **χωρίς** cookie, άρα ως ανώνυμος χρήστης, και το φίλτρο τη στέλνει στο login. |
+| `None` | **Πάντα** (όπως παλιά) | Χρειάζεται για ειδικές περιπτώσεις (π.χ. η εφαρμογή μέσα σε `<iframe>` άλλου site). Απαιτεί και `Secure`. |
+
+Το `Lax` είναι η λογική ισορροπία, με μία προϋπόθεση: **κάθε αλλαγή** (εγγραφή, διαγραφή, logout) γίνεται με
+**POST**. Το `Lax` αφήνει να περάσουν τα GET από άλλα sites, οπότε αν η διαγραφή γινόταν με
+`<a href="/students/delete?id=5">`, ένα link στο `evil.com` θα αρκούσε. Γι' αυτό σε αυτό το lab όλα τα κουμπιά που
+αλλάζουν κάτι είναι φόρμες POST.
+
+> **«Site» δεν σημαίνει ακριβώς «διεύθυνση».** Για το `SameSite`, δύο URLs είναι το ίδιο site αν έχουν το ίδιο
+> σχήμα (`http`/`https`) και το ίδιο κύριο domain. Η **θύρα** δεν μετράει: το `localhost:8080` και το
+> `localhost:3000` είναι το **ίδιο** site. Το `app.example.com` και το `www.example.com` επίσης.
+
+> Οι νεότεροι browsers (Chrome, Edge) θεωρούν ήδη `Lax` ένα cookie χωρίς `SameSite`. Το γράφουμε όμως ρητά: δεν
+> κάνουν όλοι οι browsers το ίδιο, και έτσι φαίνεται τι θέλουμε.
 
 ---
 
@@ -569,18 +666,19 @@ studentlab/
 
   <!-- Ρυθμίσεις του session (ενότητα 5) -->
   <session-config>
-    <!-- Λεπτά αδράνειας μέχρι να λήξει το session -->
+    <!-- 1. Μετά από 30 λεπτά αδράνειας το session λήγει -->
     <session-timeout>30</session-timeout>
+
+    <!-- 2. Οι ιδιότητες του cookie JSESSIONID -->
     <cookie-config>
-      <!-- Η JavaScript δεν διαβάζει το JSESSIONID -->
       <http-only>true</http-only>
-      <!-- Το cookie δεν στέλνεται σε POST που ξεκινά από άλλο site -->
       <attribute>
         <attribute-name>SameSite</attribute-name>
         <attribute-value>Lax</attribute-value>
       </attribute>
     </cookie-config>
-    <!-- Το session ID μόνο σε cookie, ποτέ μέσα στο URL -->
+
+    <!-- 3. Το session ID ταξιδεύει μόνο σε cookie -->
     <tracking-mode>COOKIE</tracking-mode>
   </session-config>
 </web-app>
