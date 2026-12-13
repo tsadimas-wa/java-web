@@ -521,12 +521,13 @@ refresh του browser θα ξανάστελνε τη φόρμα με τον κ�
 
 ```
 studentlab/
+├── pom.xml                                     + dependency jBCrypt
 └── src/main/
     ├── java/gr/uniwa/ice/studentlab/
     │   ├── model/
     │   │   └── User.java                       ΝΕΟ   ο χρήστης (μπαίνει στο session)
     │   ├── security/
-    │   │   └── PasswordHasher.java             ΝΕΟ   hash και έλεγχος κωδικών (PBKDF2)
+    │   │   └── PasswordHasher.java             ΝΕΟ   hash και έλεγχος κωδικών (bcrypt)
     │   ├── repository/
     │   │   └── UserRepository.java             ΝΕΟ   SQL για τον πίνακα users
     │   ├── filter/
@@ -615,8 +616,8 @@ CREATE TABLE users (
   ελέγχει κι αυτός, αλλά η βάση είναι ο **τελικός** έλεγχος (όπως με τον ΑΜ στο lab-db).
 - **`password_hash`**, όχι `password`: το όνομα της στήλης λέει τι περιέχει. Κανείς δεν θα μπει στον πειρασμό να
   γράψει εκεί έναν κωδικό σε απλό κείμενο.
-- **`VARCHAR(255)`**: το hash του PBKDF2, όπως θα το αποθηκεύουμε, έχει περίπου 75 χαρακτήρες. Αφήνουμε περιθώριο,
-  για να μπορούμε στο μέλλον να αλλάξουμε αλγόριθμο χωρίς `ALTER TABLE`.
+- **`VARCHAR(255)`**: το hash του bcrypt έχει 60 χαρακτήρες. Αφήνουμε περιθώριο, για να μπορούμε στο μέλλον να
+  αλλάξουμε αλγόριθμο (π.χ. Argon2, με μεγαλύτερα hashes) χωρίς `ALTER TABLE`.
 - **`role ... DEFAULT 'USER'`**: κάθε νέος χρήστης είναι απλός χρήστης. Διαχειριστή τον κάνουμε με το χέρι
   ([ενότητα 20](#20-επέκταση-ρόλοι-και-403)).
 
@@ -690,67 +691,57 @@ public class User implements Serializable {
 
 ## 13. Hash κωδικών: η PasswordHasher
 
-Η Java έχει ήδη τον αλγόριθμο **PBKDF2** (ενότητα 7.2) στο πακέτο `javax.crypto`, οπότε δεν χρειάζεται καμία
-dependency. Φτιάξτε ένα νέο package `security` και μέσα την κλάση:
+Για το hash των κωδικών χρησιμοποιούμε **bcrypt** (ενότητα 7.2), μέσω της μικρής βιβλιοθήκης **jBCrypt**. Όπως με
+τον MySQL driver στο lab-db, την προσθέτουμε στο `pom.xml`, μέσα στο `<dependencies>`:
+
+**Αρχείο:** `pom.xml`
+
+```xml
+    <!-- jBCrypt: hash κωδικών με bcrypt -->
+    <dependency>
+      <groupId>org.mindrot</groupId>
+      <artifactId>jbcrypt</artifactId>
+      <version>0.4</version>
+    </dependency>
+```
+
+Χωρίς `<scope>provided</scope>`: ο Tomcat δεν έχει τη βιβλιοθήκη, οπότε πρέπει να μπει μέσα στο `.war`
+(`WEB-INF/lib`). Μετά την αλλαγή, δεξί κλικ στο project → **Build** (ή **Reload POM**), για να την κατεβάσει το Maven.
+
+Φτιάξτε ένα νέο package `security` και μέσα την κλάση:
 
 **Αρχείο:** `src/main/java/gr/uniwa/ice/studentlab/security/PasswordHasher.java`
 
 ```java
 package gr.uniwa.ice.studentlab.security;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.spec.InvalidKeySpecException;
-import java.util.Base64;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
+import java.nio.charset.StandardCharsets;
+import org.mindrot.jbcrypt.BCrypt;
 
-// Hash κωδικών με PBKDF2, που υπάρχει ήδη στο JDK: δεν χρειάζεται καμία dependency.
-// Αποθηκεύουμε ένα String της μορφής  επαναλήψεις:salt:hash  (τα δύο τελευταία σε Base64).
+// Hash κωδικών με bcrypt (βιβλιοθήκη jBCrypt).
+// Το αποθηκευμένο String περιέχει τα πάντα: αλγόριθμο, cost, salt και hash, π.χ. $2a$12$<salt><hash>.
 public class PasswordHasher {
 
-    private static final String ALGORITHM = "PBKDF2WithHmacSHA256";
-    private static final int ITERATIONS = 600_000;   // σύσταση OWASP για PBKDF2-HMAC-SHA256
-    private static final int SALT_BYTES = 16;
-    private static final int HASH_BITS = 256;
+    private static final int COST = 12;          // 2^12 = 4096 γύροι. +1 στο cost = διπλάσιος χρόνος.
+    public static final int MAX_BYTES = 72;      // το bcrypt αγνοεί ό,τι υπάρχει μετά τα 72 bytes
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
-    // κωδικός → "600000:salt:hash", για αποθήκευση στη βάση
+    // κωδικός → "$2a$12$...", για αποθήκευση στη βάση
     public static String hash(String password) {
-        byte[] salt = new byte[SALT_BYTES];
-        RANDOM.nextBytes(salt);                                   // νέο τυχαίο salt για κάθε χρήστη
-        byte[] hash = pbkdf2(password, salt, ITERATIONS);
-
-        Base64.Encoder b64 = Base64.getEncoder();
-        return ITERATIONS + ":" + b64.encodeToString(salt) + ":" + b64.encodeToString(hash);
+        return BCrypt.hashpw(password, BCrypt.gensalt(COST));   // gensalt: νέο τυχαίο salt κάθε φορά
     }
 
     // Ταιριάζει ο κωδικός με το αποθηκευμένο hash;
     public static boolean verify(String password, String stored) {
-        String[] parts = stored.split(":");
-        if (parts.length != 3) {
-            return false;
+        try {
+            return BCrypt.checkpw(password, stored);
+        } catch (IllegalArgumentException e) {
+            return false;   // το stored δεν είναι hash του bcrypt (π.χ. παλιός χρήστης με SHA2)
         }
-        int iterations = Integer.parseInt(parts[0]);
-        byte[] salt = Base64.getDecoder().decode(parts[1]);
-        byte[] expected = Base64.getDecoder().decode(parts[2]);
-
-        // Ίδιος υπολογισμός, με το ΙΔΙΟ salt και τις ίδιες επαναλήψεις
-        byte[] actual = pbkdf2(password, salt, iterations);
-
-        // Σύγκριση σε σταθερό χρόνο (όχι Arrays.equals, που σταματά στο πρώτο διαφορετικό byte)
-        return MessageDigest.isEqual(expected, actual);
     }
 
-    private static byte[] pbkdf2(String password, byte[] salt, int iterations) {
-        try {
-            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, iterations, HASH_BITS);
-            return SecretKeyFactory.getInstance(ALGORITHM).generateSecret(spec).getEncoded();
-        } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
-            throw new IllegalStateException("Το PBKDF2 δεν είναι διαθέσιμο", e);
-        }
+    // Χωράει ο κωδικός στο όριο του bcrypt; Μετράμε bytes, όχι χαρακτήρες.
+    public static boolean isTooLong(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES;
     }
 }
 ```
@@ -762,7 +753,7 @@ flowchart LR
     subgraph Εγγραφή
         P1["κωδικός"] --> H["hash()"]
         R["τυχαίο salt"] --> H
-        H --> DB[("users.password_hash<br/>600000:salt:hash")]
+        H --> DB[("users.password_hash<br/>$2a$12$salt hash")]
     end
     subgraph Login
         P2["κωδικός που έδωσε"] --> V["verify()"]
@@ -771,23 +762,41 @@ flowchart LR
     end
 ```
 
-- **Εγγραφή, `hash()`:** φτιάχνει ένα τυχαίο salt με `SecureRandom` (μια γεννήτρια τυχαίων αριθμών κατάλληλη για
-  κρυπτογραφία, όχι το `Random`), υπολογίζει το PBKDF2 και επιστρέφει **ένα** String με τρία μέρη, π.χ.
-  `600000:zF7/WvGcWX8w0LL/F/hbjg==:fv9Bz443...`. Το salt και το hash είναι bytes, οπότε τα γράφουμε ως κείμενο
-  με **Base64**.
-- **Login, `verify()`:** σπάει το αποθηκευμένο String στα τρία μέρη, ξαναϋπολογίζει το PBKDF2 με τον κωδικό που
-  έδωσε ο χρήστης και το **ίδιο** salt, και συγκρίνει. Ίδιος κωδικός και ίδιο salt δίνουν ίδιο hash.
-- **Γιατί αποθηκεύουμε και τις επαναλήψεις;** Οι υπολογιστές γίνονται γρηγορότεροι, και σε λίγα χρόνια το 600.000
-  θα πρέπει να γίνει μεγαλύτερο. Επειδή κάθε hash «θυμάται» με πόσες επαναλήψεις φτιάχτηκε, οι παλιοί χρήστες
-  συνεχίζουν να κάνουν login κανονικά, και οι νέοι παίρνουν τη νέα τιμή.
-- **`MessageDigest.isEqual`:** το `Arrays.equals` σταματά στο πρώτο byte που διαφέρει, οπότε από τον **χρόνο**
-  απάντησης θα μπορούσε κανείς, θεωρητικά, να μάθει πόσα bytes ταιριάζουν. Η `isEqual` κοιτάζει πάντα όλα τα bytes.
+- **Εγγραφή, `hash()`:** η `BCrypt.gensalt(12)` φτιάχνει ένα τυχαίο salt (με `SecureRandom`, μια γεννήτρια τυχαίων
+  αριθμών κατάλληλη για κρυπτογραφία), και η `hashpw` υπολογίζει το bcrypt. Επιστρέφει **ένα** String 60
+  χαρακτήρων, που περιέχει ό,τι χρειάζεται για τον έλεγχο:
 
-> **Πόσο αργό είναι;** Σε έναν συνηθισμένο υπολογιστή, μισό περίπου δευτερόλεπτο. Θα το καταλάβετε στο login, και
-> αυτός είναι ο σκοπός (7.2).
+  ```
+  $2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW
+   └┘ └┘ └─────────┬──────────┘└──────────────┬──────────────┘
+   │  │            │                          │
+   │  │            │                          └─ hash (31 χαρακτήρες)
+   │  │            └─ salt (22 χαρακτήρες)
+   │  └─ cost: 2^12 γύροι
+   └─ αλγόριθμος: bcrypt (έκδοση 2a)
+  ```
 
-> Αντί για PBKDF2 θα μπορούσαμε να χρησιμοποιήσουμε **bcrypt** ή **Argon2**, με μια βιβλιοθήκη στο `pom.xml`. Η
-> λογική είναι ίδια: `hash()` στην εγγραφή, `verify()` στο login, salt μέσα στο αποθηκευμένο String.
+- **Login, `verify()`:** η `checkpw` διαβάζει από το αποθηκευμένο String το cost και το salt, ξαναϋπολογίζει το
+  bcrypt με τον κωδικό που έδωσε ο χρήστης και το **ίδιο** salt, και συγκρίνει. Ίδιος κωδικός και ίδιο salt δίνουν
+  ίδιο hash. Η σύγκριση γίνεται σε **σταθερό χρόνο**: κοιτάζει πάντα όλους τους χαρακτήρες, ώστε από τον χρόνο
+  απάντησης να μη μαθαίνει κανείς πόσοι ταιριάζουν.
+- **Γιατί το `try`/`catch`;** Αν στη στήλη υπάρχει κάτι που δεν είναι hash του bcrypt, η `checkpw` πετάει
+  `IllegalArgumentException`. Για εμάς αυτό σημαίνει απλώς «ο κωδικός δεν ταιριάζει», όχι σελίδα λάθους 500.
+- **Γιατί το cost είναι μέσα στο hash;** Οι υπολογιστές γίνονται γρηγορότεροι, και σε λίγα χρόνια το 12 θα πρέπει να
+  γίνει 13 ή 14. Επειδή κάθε hash «θυμάται» με ποιο cost φτιάχτηκε, οι παλιοί χρήστες συνεχίζουν να κάνουν login
+  κανονικά, και οι νέοι παίρνουν τη νέα τιμή.
+- **`isTooLong()`:** το bcrypt χρησιμοποιεί μόνο τα πρώτα **72 bytes** του κωδικού και αγνοεί **σιωπηλά** τα
+  υπόλοιπα. Στο UTF‑8 ένα λατινικό γράμμα είναι 1 byte, αλλά ένα ελληνικό είναι 2, άρα το όριο είναι 72 λατινικοί ή
+  36 ελληνικοί χαρακτήρες. Αντί να κόβουμε τον κωδικό χωρίς να το ξέρει ο χρήστης, τον απορρίπτουμε στην εγγραφή
+  (15.1).
+
+> **Πόσο αργό είναι;** Με cost 12, σε έναν συνηθισμένο υπολογιστή, περίπου ένα τέταρτο του δευτερολέπτου. Θα το
+> καταλάβετε στο login, και αυτός είναι ο σκοπός (7.2).
+
+> **Χωρίς βιβλιοθήκη;** Η Java έχει ήδη τον αλγόριθμο **PBKDF2** στο πακέτο `javax.crypto`
+> (`SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")`). Δεν χρειάζεται dependency, αλλά το salt, τις επαναλήψεις
+> και τη μορφή του αποθηκευμένου String τα φτιάχνουμε μόνοι μας. Η λογική είναι ίδια: `hash()` στην εγγραφή,
+> `verify()` στο login, salt μέσα στο αποθηκευμένο String.
 
 ---
 
@@ -911,6 +920,8 @@ public class RegisterController extends HttpServlet {
         }
         if (password.length() < 8) {
             errors.put("password", "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.");
+        } else if (PasswordHasher.isTooLong(password)) {
+            errors.put("password", "Ο κωδικός είναι πολύ μεγάλος (έως 72 λατινικοί ή 36 ελληνικοί χαρακτήρες).");
         } else if (!password.equals(password2)) {
             errors.put("password2", "Οι δύο κωδικοί δεν είναι ίδιοι.");
         }
@@ -943,6 +954,8 @@ public class RegisterController extends HttpServlet {
   τυπογραφικό λάθος.
 - **`username.matches("[A-Za-z0-9_.]{3,50}")`**: μια *regular expression*: «από 3 έως 50 χαρακτήρες, καθένας από
   αυτούς». Το 50 ταιριάζει με το `VARCHAR(50)` του πίνακα.
+- **`PasswordHasher.isTooLong(password)`**: το όριο των 72 bytes του bcrypt (13). Χωρίς αυτόν τον έλεγχο, ένας
+  πολύ μεγάλος κωδικός θα κοβόταν σιωπηλά, και ο χρήστης θα μπορούσε να κάνει login γράφοντας μόνο την αρχή του.
 - **`PasswordHasher.hash(password)`**: η **μόνη** γραμμή όπου ο κωδικός «αγγίζει» κάτι που αποθηκεύεται.
 - **`/login?registered`**: μια παράμετρος χωρίς τιμή, μόνο για να ξέρει η σελίδα του login να γράψει «ο λογαριασμός
   δημιουργήθηκε».
@@ -1374,8 +1387,8 @@ public class AuthenticationFilter extends HttpFilter {
    +----+----------+-----------------------------------------------------------------------------+------+
    | id | username | password_hash                                                               | role |
    +----+----------+-----------------------------------------------------------------------------+------+
-   |  1 | maria    | 600000:zF7/WvGcWX8w0LL/F/hbjg==:fv9Bz443...                                 | USER |
-   |  2 | nikos    | 600000:q0Lx3m2D1c4yHk+v8tQ5aA==:Wm1RkT0b...                                 | USER |
+   |  1 | maria    | $2a$12$zF7/WvGcWX8w0LL/F/hbje1Lk0rQm9yJ4cWbT...                             | USER |
+   |  2 | nikos    | $2a$12$q0Lx3m2D1c4yHk.v8tQ5aOy3vN8sPq2XhRk0a...                             | USER |
    +----+----------+-----------------------------------------------------------------------------+------+
    ```
 
@@ -1897,8 +1910,9 @@ public class SessionInfoController extends HttpServlet {
 | Μετά το login το μενού δεν δείχνει τον χρήστη, ή το φίλτρο ξαναστέλνει στο login | Το όνομα του attribute διαφέρει: `setAttribute("User", ...)` στο login και `getAttribute("user")` στο φίλτρο. Τα ονόματα είναι case‑sensitive. |
 | `IllegalStateException` στο `changeSessionId()` | Καλείται χωρίς να υπάρχει session. Καλέστε πρώτα `request.getSession()` (16.1). |
 | `Data truncation: Data too long for column 'password_hash'` | Η στήλη είναι μικρότερη από το hash (π.χ. `VARCHAR(50)`). Πρέπει `VARCHAR(255)` (ενότητα 11). |
-| «Λάθος username ή κωδικός» με σωστά στοιχεία | Ο χρήστης φτιάχτηκε με άλλον τρόπο (π.χ. `INSERT` με `SHA2(...)` από το παλιό υλικό). Η `verify()` καταλαβαίνει μόνο τη μορφή `επαναλήψεις:salt:hash`. Σβήστε τον και φτιάξτε τον από τη φόρμα εγγραφής. |
-| Το login αργεί περίπου μισό δευτερόλεπτο | Σκόπιμο: οι 600.000 επαναλήψεις του PBKDF2 (ενότητα 13). |
+| «Λάθος username ή κωδικός» με σωστά στοιχεία | Ο χρήστης φτιάχτηκε με άλλον τρόπο (π.χ. `INSERT` με `SHA2(...)` από το παλιό υλικό). Η `verify()` καταλαβαίνει μόνο hashes του bcrypt (`$2a$...`). Σβήστε τον και φτιάξτε τον από τη φόρμα εγγραφής. |
+| Το login αργεί περίπου ένα τέταρτο του δευτερολέπτου | Σκόπιμο: το cost 12 του bcrypt (ενότητα 13). |
+| `ClassNotFoundException` / `NoClassDefFoundError: org/mindrot/jbcrypt/BCrypt` | Λείπει η dependency `jbcrypt` από το `pom.xml`, ή έχει `<scope>provided</scope>`, ή δεν έγινε Build μετά την αλλαγή του `pom.xml` (13). |
 | **405** στην «Αποσύνδεση» | Η φόρμα του `header.jspf` δεν έχει `method="post"`, ή γράψατε το logout ως `<a href>`. |
 | Η φόρμα δίνει **405** στο `/login` ή στο `/register` | Λείπει η `doPost` ή η `doGet` από τον controller, ή η υπογραφή της είναι λάθος (π.χ. `doPost(HttpServletRequest req)` χωρίς response). Βάλτε `@Override` για να το πιάνει ο compiler. |
 | Στο Output, στο stop: `NotSerializableException: ...User` | Η `User` δεν κάνει `implements Serializable` (ενότητα 12). Ο Tomcat δεν μπορεί να σώσει τα sessions. |
@@ -1928,7 +1942,7 @@ public class SessionInfoController extends HttpServlet {
    δεν επιβιώνει από το redirect (ενότητα 4). Βάλτε το μήνυμα στο session πριν από το redirect, και στη λίστα
    εμφανίστε το και **σβήστε** το (`<c:remove var="flash" scope="session"/>`). Τι θα γινόταν αν δεν το σβήνατε;
 4. **Χρόνος απόκρισης και user enumeration.** Το μήνυμα του login είναι ίδιο, αλλά ο **χρόνος** όχι: όταν ο χρήστης
-   δεν υπάρχει, η `verify()` (μισό δευτερόλεπτο) δεν εκτελείται καθόλου. Μετρήστε το:
+   δεν υπάρχει, η `verify()` (ένα τέταρτο του δευτερολέπτου) δεν εκτελείται καθόλου. Μετρήστε το:
 
    ```bash
    curl -s -o /dev/null -w '%{time_total}\n' -d 'username=maria&password=x' http://localhost:8080/studentlab/login
