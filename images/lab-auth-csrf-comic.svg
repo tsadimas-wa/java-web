@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1330" width="1200" height="1330"
+     font-family="'Comic Neue', 'Comic Sans MS', 'Segoe Print', sans-serif">
+<title>CSRF: γιατί SameSite=Lax και αλλαγές μόνο με POST</title>
+<defs>
+  <g id="person" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none">
+    <circle cx="0" cy="-50" r="11" fill="#ffe0bd"/>
+    <line x1="0" y1="-39" x2="0" y2="-15"/><line x1="0" y1="-15" x2="-9" y2="0"/><line x1="0" y1="-15" x2="9" y2="0"/>
+    <line x1="0" y1="-32" x2="-12" y2="-22"/><line x1="0" y1="-32" x2="12" y2="-22"/>
+  </g>
+  <g id="attacker">
+    <use href="#person"/>
+    <rect x="-11" y="-55" width="22" height="7" fill="#222"/>
+    <circle cx="-5" cy="-51.5" r="1.8" fill="#fff"/><circle cx="5" cy="-51.5" r="1.8" fill="#fff"/>
+    <rect x="-16" y="-62" width="32" height="4" fill="#222"/><rect x="-10" y="-74" width="20" height="13" fill="#222"/>
+  </g>
+  <g id="maria">
+    <path d="M-14,-50 A14,14 0 0 1 14,-50 L15,-34 L-15,-34 Z" fill="#6b3e1f" stroke="#222" stroke-width="2"/>
+    <use href="#person"/>
+  </g>
+  <g id="cookie">
+    <circle r="19" fill="#d9a35b" stroke="#222" stroke-width="2"/>
+    <circle cx="-11" cy="-10" r="2.2" fill="#5a3a1a"/><circle cx="12" cy="-9" r="2.2" fill="#5a3a1a"/>
+    <circle cx="-8" cy="12" r="2.2" fill="#5a3a1a"/><circle cx="10" cy="11" r="2.2" fill="#5a3a1a"/>
+  </g>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect width="1200" height="1330" fill="#fff"/>
+<g transform="translate(10,10)">
+<rect x="0" y="40" width="580" height="330" fill="#e8f4fb"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">1. Η Μαρία είναι συνδεδεμένη</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">studentlab</text>
+<text x="65" y="263" text-anchor="middle"  font-size="13" fill="#222">Φοιτητές</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" fill="#222">1 2 3 4 5</text>
+</g>
+<use href="#cookie" x="300" y="226"/>
+<text x="300" y="230" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<use href="#maria" x="95" y="368"/>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#27ae60">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,188 107,188 95,296"/><rect x="14" y="130" width="250" height="60" rx="16"/></g>
+<rect x="84.5" y="186" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="156">Συνδεδεμένη στο studentlab.</text>
+<text x="28" y="178">Ας δω και τα email μου…</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Ο browser της κρατά το cookie C71E. Στον Tomcat, το session</text>
+<text x="14" y="416">C71E λέει ότι είναι η maria.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,10)">
+<rect x="0" y="40" width="580" height="330" fill="#e8f4fb"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">2. Μια σελίδα σε άλλο site</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" fill="#c0392b" font-size="13">evil.com</text>
+<text x="65" y="263" text-anchor="middle"  font-size="13" fill="#222">Κέρδισε iPad!</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#222">[ Πάρε το ]</text>
+</g>
+<use href="#cookie" x="300" y="226"/>
+<text x="300" y="230" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<use href="#maria" x="95" y="368"/>
+<g transform="translate(440,180)">
+<rect x="0" y="0" width="120" height="190" fill="#3b2a2a" stroke="#222" stroke-width="3"/><text x="60" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">evil.com</text><g fill="#e74c3c" stroke="#222" stroke-width="1.5"><rect x="18" y="56" width="26" height="22"/><rect x="76" y="56" width="26" height="22"/><rect x="18" y="96" width="26" height="22"/><rect x="76" y="96" width="26" height="22"/></g><rect x="44" y="140" width="32" height="50" fill="#222"/>
+</g>
+<use href="#attacker" x="405" y="368"/>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,176 107,176 95,296"/><rect x="14" y="140" width="200" height="38" rx="16"/></g>
+<rect x="84.5" y="174" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="166">iPad; Πατάω!</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="393,124 417,124 405,298"/><rect x="250" y="44" width="300" height="82" rx="16"/></g>
+<rect x="394.5" y="122" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="264" y="70">Το κουμπί είναι κρυφή φόρμα:</text>
+<text x="264" y="92"><tspan font-family="monospace" font-size="13">POST /studentlab/students/delete</tspan></text>
+<text x="264" y="114"><tspan font-family="monospace" font-size="13">am=5</tspan></text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Η σελίδα του evil.com έχει μια κρυφή φόρμα που κάνει POST</text>
+<text x="14" y="416">στο studentlab, στο ίδιο PC, στον ίδιο browser.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(10,450)">
+<rect x="0" y="40" width="580" height="330" fill="#fbeaea"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">3. Χωρίς SameSite: το cookie πάει μαζί</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" fill="#c0392b" font-size="13">evil.com</text>
+<text x="65" y="263" text-anchor="middle"  font-size="13" fill="#222">Κέρδισε iPad!</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#222">[ Πάρε το ]</text>
+</g>
+<use href="#maria" x="95" y="368"/>
+<line x1="306" y1="262" x2="438" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">POST /delete</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#c0392b">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,102 482,102 470,160"/><rect x="300" y="44" width="240" height="60" rx="16"/></g>
+<rect x="459.5" y="100" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="314" y="70">Cookie C71E: είναι η maria.</text>
+<text x="314" y="92">Διαγράφω τον φοιτητή 5.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Ο browser κολλάει το cookie σε κάθε request προς το studentlab,</text>
+<text x="14" y="416">ακόμα κι αν το ξεκίνησε άλλο site.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,450)">
+<rect x="0" y="40" width="580" height="330" fill="#fbeaea"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">4. Ο φοιτητής χάθηκε</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">studentlab</text>
+<text x="65" y="263" text-anchor="middle"  font-size="13" fill="#222">Φοιτητές</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" fill="#c0392b" font-weight="bold">1 2 3 4 _</text>
+</g>
+<use href="#maria" x="95" y="368"/>
+<g transform="translate(440,180)">
+<rect x="0" y="0" width="120" height="190" fill="#3b2a2a" stroke="#222" stroke-width="3"/><text x="60" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">evil.com</text><g fill="#e74c3c" stroke="#222" stroke-width="1.5"><rect x="18" y="56" width="26" height="22"/><rect x="76" y="56" width="26" height="22"/><rect x="18" y="96" width="26" height="22"/><rect x="76" y="96" width="26" height="22"/></g><rect x="44" y="140" width="32" height="50" fill="#222"/>
+</g>
+<use href="#attacker" x="405" y="368"/>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,200 107,200 95,296"/><rect x="14" y="120" width="260" height="82" rx="16"/></g>
+<rect x="84.5" y="198" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="146">Πού πήγε ο φοιτητής 5;</text>
+<text x="28" y="168">Εγώ πάτησα μόνο για</text>
+<text x="28" y="190">ένα iPad…</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="393,130 417,130 405,298"/><rect x="330" y="50" width="230" height="82" rx="16"/></g>
+<rect x="394.5" y="128" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="344" y="76">Δεν έκλεψα κανένα cookie.</text>
+<text x="344" y="98">Τη δουλειά την έκανε</text>
+<text x="344" y="120">ο browser της!</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Ο επιτιθέμενος δεν ήξερε ούτε κωδικό ούτε cookie. Αυτό είναι το</text>
+<text x="14" y="416"><tspan font-weight="bold">CSRF</tspan>: ο browser του θύματος κάνει το request για εκείνον.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(10,890)">
+<rect x="0" y="40" width="580" height="330" fill="#eaf7ec"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">5. Με SameSite=Lax</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" fill="#c0392b" font-size="13">evil.com</text>
+<text x="65" y="263" text-anchor="middle"  font-size="13" fill="#222">Κέρδισε iPad!</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#222">[ Πάρε το ]</text>
+</g>
+<use href="#cookie" x="300" y="226"/>
+<text x="300" y="230" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<use href="#maria" x="95" y="368"/>
+<line x1="306" y1="292" x2="438" y2="292" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372" y="282" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">POST</text>
+<text x="372" y="314" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="bold">χωρίς cookie</text>
+<g stroke="#c0392b" stroke-width="4" stroke-linecap="round"><line x1="284" y1="210" x2="316" y2="242"/><line x1="316" y1="210" x2="284" y2="242"/></g>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#27ae60">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="206,198 230,198 250,225"/><rect x="14" y="140" width="230" height="60" rx="16"/></g>
+<rect x="207.5" y="196" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="166">SameSite=Lax: άλλο site</text>
+<text x="28" y="188">και POST, το cookie μένει.</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,124 482,124 470,160"/><rect x="310" y="44" width="230" height="82" rx="16"/></g>
+<rect x="459.5" y="122" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="324" y="70">Χωρίς cookie; Είσαι</text>
+<text x="324" y="92">ανώνυμος. Πήγαινε</text>
+<text x="324" y="114">στο login.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">POST που ξεκινά από άλλο site: ο browser δεν στέλνει το cookie.</text>
+<text x="14" y="416">Το request φτάνει ανώνυμο και το φίλτρο το στέλνει στο login.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,890)">
+<rect x="0" y="40" width="580" height="330" fill="#eaf7ec"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">6. …και αλλαγές μόνο με POST</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" fill="#c0392b" font-size="13">evil.com</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">&lt;a href=</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">"…/delete?am=5"&gt;</text>
+</g>
+<use href="#maria" x="95" y="368"/>
+<line x1="306" y1="262" x2="438" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">GET /delete?am=5</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#27ae60">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,188 107,188 95,296"/><rect x="14" y="130" width="240" height="60" rx="16"/></g>
+<rect x="84.5" y="186" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="156">Ένα link είναι GET:</text>
+<text x="28" y="178">το Lax στέλνει το cookie.</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,102 482,102 470,160"/><rect x="320" y="44" width="220" height="60" rx="16"/></g>
+<rect x="459.5" y="100" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="334" y="70">GET στο /delete;</text>
+<text x="334" y="92">Μόνο POST εδώ: 405.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Το Lax αφήνει τα links (GET) να περάσουν με cookie. Γι' αυτό</text>
+<text x="14" y="416">κάθε αλλαγή είναι φόρμα POST, και η doGet δεν υπάρχει.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+</svg>

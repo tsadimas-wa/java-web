@@ -250,12 +250,22 @@ sequenceDiagram
    `request.getSession()` (3.2). Ο Tomcat δεν βρίσκει cookie `JSESSIONID` στο request, οπότε δημιουργεί ένα νέο
    αντικείμενο `HttpSession` στη μνήμη του, του δίνει ένα τυχαίο ID, και προσθέτει στην απάντηση
    `Set-Cookie: JSESSIONID=...`. Το session υπάρχει, αλλά είναι **άδειο**: ο χρήστης δεν έχει κάνει ακόμα login.
-2. **Κάθε επόμενο request:** ο browser στέλνει μόνος του το cookie. Ο Tomcat διαβάζει το ID, βρίσκει το session με
-   αυτό το ID στη μνήμη, και το «κολλάει» στο request. Ο κώδικάς μας το παίρνει πάλι με `request.getSession()`, και
-   τα attributes είναι εκεί.
-3. **Το login (`POST /login`)** δεν φτιάχνει νέο session: βρίσκει το άδειο που υπάρχει ήδη, του δίνει **νέο ID**
-   (`changeSessionId()`) και βάζει μέσα το attribute `user`. Η απάντηση έχει νέο `Set-Cookie` με το νέο ID, και από
-   εκεί και πέρα ο browser στέλνει αυτό. Γιατί αλλάζουμε το ID το εξηγούμε στην [ενότητα 7.1](#71-session-fixation-λίγο-πιο-αναλυτικά).
+2. **Το login (`POST /login`):** ο browser στέλνει μόνος του το cookie που πήρε. Ο Tomcat δεν φτιάχνει νέο session:
+   βρίσκει το άδειο που υπάρχει ήδη, και ο κώδικάς μας του δίνει **νέο ID** (`changeSessionId()`) και βάζει μέσα το
+   attribute `user`. Η απάντηση έχει νέο `Set-Cookie` με το νέο ID, και από εκεί και πέρα ο browser στέλνει αυτό.
+
+   > **Γιατί νέο ID;** Το session ID είναι το μόνο που χρειάζεται κάποιος για να «γίνει» εμείς: όποιος στείλει
+   > `JSESSIONID=8F3A...` παίρνει το session με το `user` μέσα. Το `8F3A...` όμως υπήρχε **πριν** το login, όταν το
+   > session ήταν άδειο και ακίνδυνο, οπότε μπορεί να το ξέρει και κάποιος άλλος. Ένας επιτιθέμενος, π.χ., ανοίγει τη
+   > σελίδα, παίρνει ένα ID και καταφέρνει να το βάλει στον browser του θύματος. Αν το ID **δεν** αλλάξει, μόλις το
+   > θύμα κάνει login, το ID που ξέρει ο επιτιθέμενος γίνεται ξαφνικά «συνδεδεμένο», και ο επιτιθέμενος μπαίνει ως το
+   > θύμα χωρίς να ξέρει τον κωδικό. Η επίθεση λέγεται **session fixation**. Με το `changeSessionId()` το παλιό ID
+   > παύει να ισχύει τη στιγμή του login: τα attributes μένουν, αλλά το κλειδί που ξέρει ο επιτιθέμενος δεν ανοίγει
+   > πια τίποτα. Αναλυτικά, με κόμικ και διάγραμμα, στην [ενότητα 7.1](#71-session-fixation-λίγο-πιο-αναλυτικά).
+
+3. **Κάθε επόμενο request (`GET /students`):** ο browser στέλνει το cookie με το νέο ID. Ο Tomcat διαβάζει το ID,
+   βρίσκει το session με αυτό το ID στη μνήμη, και το «κολλάει» στο request. Ο κώδικάς μας το παίρνει πάλι με
+   `request.getSession()`, και το attribute `user` είναι εκεί.
 
 Το session είναι λοιπόν δύο πράγματα μαζί: ένα **cookie** (για να ξέρει ο Tomcat **ποιος** browser είναι) και ένα
 **Map στον server** (για να ξέρει **τι** θυμάται για αυτόν).
@@ -311,11 +321,18 @@ sequenceDiagram
    **αδράνεια**, όχι ο συνολικός χρόνος.
 3. **Ο browser χάνει το cookie:** το `JSESSIONID` δεν έχει `Max-Age`, οπότε σβήνει όταν κλείσει ο browser. Το
    session στον server ζει ακόμα, αλλά κανείς δεν έχει πια το κλειδί του· θα λήξει με timeout.
-4. **Σταματά ή γίνεται redeploy η εφαρμογή:** τα sessions είναι στη μνήμη. Όταν ο Tomcat σταματά κανονικά (ή κάνει
-   reload την εφαρμογή), προσπαθεί να τα σώσει σε ένα αρχείο και να τα ξαναφορτώσει όταν ξεκινήσει. Αυτό γίνεται μόνο
-   αν όλα τα attributes είναι `Serializable`. Γι' αυτό η κλάση `User` που θα βάλουμε στο session κάνει
-   `implements Serializable`. Σε undeploy, ή αν ο Tomcat «σκοτωθεί», τα sessions χάνονται. Μην εκπλαγείτε λοιπόν αν
-   μετά από ένα **Run** του NetBeans είστε άλλοτε ακόμα συνδεδεμένοι και άλλοτε όχι.
+4. **Σταματά ή ξαναφορτώνεται η εφαρμογή:** τα sessions ζουν **μόνο στη μνήμη** του Tomcat. Χάνονται όλα όταν
+   σταματά ο Tomcat, όταν γίνεται undeploy ή redeploy, και όταν γίνεται **reload** της εφαρμογής. Το NetBeans κάνει
+   reload μετά από κάθε αλλαγή σε κλάση Java, οπότε μετά από ένα τέτοιο **Run** θα πρέπει να ξανακάνετε login. Μια
+   αλλαγή μόνο σε JSP δεν χρειάζεται reload (ο Tomcat ξαναμεταγλωττίζει τη JSP), και εκεί παραμένετε συνδεδεμένοι.
+
+> **Μπορούν τα sessions να επιβιώσουν από ένα restart;** Ναι, αλλά όχι από προεπιλογή. Αν στο `context.xml` της
+> εφαρμογής προσθέσουμε `<Manager pathname="SESSIONS.ser"/>`, ο Tomcat γράφει τα sessions σε ένα αρχείο
+> (`work/Catalina/localhost/studentlab/SESSIONS.ser`) όταν σταματά ή κάνει reload, και τα ξαναφορτώνει όταν
+> ξεκινά. Για να γραφτεί ένα attribute σε αρχείο πρέπει η κλάση του να είναι **`Serializable`**· όσα δεν είναι,
+> απλώς παραλείπονται. Το ίδιο ισχύει και σε μεγάλες εφαρμογές, όπου τα sessions αποθηκεύονται σε βάση ή μοιράζονται
+> ανάμεσα σε πολλούς servers. Γι' αυτό η κλάση `User` που θα βάλουμε στο session κάνει `implements Serializable`:
+> στο lab δεν το χρειαζόμαστε, αλλά είναι ο κανόνας για ό,τι μπαίνει σε session.
 
 ---
 
@@ -335,7 +352,7 @@ getServletContext().setAttribute("x", value);           // ServletContext: η ε
 είναι **μία**: πόσο ζει το αντικείμενο που κρατά το `Map`, άρα πόσο ζει και ό,τι βάλουμε μέσα του, και ποιος το
 βλέπει.
 
-Αυτή τη διαφορά λέμε **scope** (εμβέλεια). Το scope **δεν** είναι κάτι τέταρτο, δίπλα στο request και στο session.
+Αυτή τη διαφορά λέμε **scope** (εμβέλεια). Το scope **δεν** είναι ένα ακόμα αντικείμενο δίπλα στα τρία.
 Είναι η **απάντηση στην ερώτηση** «σε **ποιο** από τα τρία αντικείμενα έβαλα το attribute;». «Το `user` είναι στο
 session scope» σημαίνει απλώς «έγινε `session.setAttribute("user", ...)`». Οι μέθοδοι είναι ίδιες· αλλάζει μόνο
 πού το βάζουμε:
@@ -343,7 +360,7 @@ session scope» σημαίνει απλώς «έγινε `session.setAttribute("
 | Scope (σε ποιο αντικείμενο) | Πόσο ζει | Ποιος το βλέπει | Java | EL |
 |-------|----------|-----------------|------|----|
 | **request** (`HttpServletRequest`) | ένα request (και ό,τι γίνει `forward` μέσα του) | μόνο αυτό το request | `request.setAttribute(...)` | `${requestScope.x}` |
-| **session** (`HttpSession`) | μέχρι logout ή timeout | όλα τα requests **του ίδιου browser** | `request.getSession().setAttribute(...)` | `${sessionScope.x}` |
+| **session** (`HttpSession`) | μέχρι logout ή timeout ([3.4](#34-πότε-τελειώνει-ένα-session)) | όλα τα requests **του ίδιου browser** | `request.getSession().setAttribute(...)` | `${sessionScope.x}` |
 | **application** (`ServletContext`) | όσο τρέχει η εφαρμογή | **όλοι** οι χρήστες | `getServletContext().setAttribute(...)` | `${applicationScope.x}` |
 
 > Υπάρχει κι ένα τέταρτο, μικρότερο από όλα, το **page** scope: ζει μόνο όσο εκτελείται **μία** JSP (εκεί μπαίνει,
@@ -351,9 +368,9 @@ session scope» σημαίνει απλώς «έγινε `session.setAttribute("
 
 Αφού το scope είναι απλώς «σε ποιο Map», το **ίδιο** όνομα μπορεί να υπάρχει σε δύο scopes ταυτόχρονα, με
 διαφορετικές τιμές. Όταν μια JSP γράφει σκέτο `${user}`, χωρίς να πει scope, το EL ψάχνει από το μικρότερο στο
-μεγαλύτερο: page → **request** → **session** → application, και κρατά το **πρώτο** που βρει. Άρα, αν ο controller του login βάλει τον χρήστη στο session, το
-`${user.username}` δουλεύει σε **κάθε** JSP, χωρίς ο κάθε controller να κάνει `request.setAttribute("user", ...)`.
-Αυτό θα εκμεταλλευτούμε στο `header.jspf`.
+μεγαλύτερο: page → **request** → **session** → application, και κρατά το **πρώτο** που βρει. Άρα, αν ο controller
+του login βάλει τον χρήστη στο session, το `${user.username}` δουλεύει σε **κάθε** JSP, χωρίς ο κάθε controller να
+κάνει `request.setAttribute("user", ...)`. Αυτό θα εκμεταλλευτούμε στο `header.jspf`.
 
 **Πού βάζω τι:**
 
@@ -362,13 +379,15 @@ session scope» σημαίνει απλώς «έγινε `session.setAttribute("
 - **session:** ό,τι αφορά τον **συγκεκριμένο** χρήστη σε πολλά requests: ποιος έκανε login, ένα καλάθι αγορών.
   Κρατάμε το session **μικρό**: κάθε συνδεδεμένος χρήστης έχει το δικό του αντίγραφο στη μνήμη του server. Δεν
   βάζουμε εκεί, π.χ., όλη τη λίστα φοιτητών.
-- **application:** ό,τι είναι **ίδιο για όλους** και δεν αλλάζει συχνά, π.χ. ένας μετρητής επισκέψεων ή ρυθμίσεις.
-  Προσοχή: το βλέπουν όλοι μαζί, από πολλά threads ταυτόχρονα.
+- **application:** ό,τι είναι **ίδιο για όλους**, π.χ. ρυθμίσεις ή μια λίστα που φορτώνεται μία φορά στην εκκίνηση.
+  Προσοχή: το βλέπουν όλοι μαζί, από πολλά threads ταυτόχρονα. Αν κάτι εκεί **αλλάζει** (π.χ. ένας μετρητής
+  επισκέψεων), χρειάζεται thread-safe τύπος, όπως `AtomicInteger`, αλλιώς δύο ταυτόχρονα requests χάνουν αυξήσεις.
 
 > **Request attributes και redirect.** Ένα request attribute **χάνεται** με το `sendRedirect`: ο browser κάνει
 > **νέο** request, που δεν έχει τίποτα από το προηγούμενο. Με το `forward` αντίθετα επιβιώνει, γιατί όλα γίνονται
 > μέσα στο **ίδιο** request. Θα το δούμε στο login: μετά από επιτυχημένο login κάνουμε redirect, άρα ό,τι πρέπει να
-> «περάσει» στην επόμενη σελίδα μπαίνει στο session.
+> «περάσει» στην επόμενη σελίδα μπαίνει στο session. Το ίδιο ισχύει για ένα μήνυμα τύπου «Ο φοιτητής
+> καταχωρήθηκε» μετά από redirect: μπαίνει στο session και σβήνεται μόλις εμφανιστεί (**flash message**, άσκηση 3).
 
 ---
 
@@ -478,6 +497,10 @@ session scope» σημαίνει απλώς «έγινε `session.setAttribute("
 
 Είναι η πιο «ύπουλη» από τις παραπάνω, γιατί ο κώδικας του login μοιάζει απόλυτα σωστός:
 
+![Κόμικ σε 6 καρέ. 1: σε ένα κοινόχρηστο PC του εργαστηρίου ο επιτιθέμενος ανοίγει το login και σημειώνει το cookie JSESSIONID=AAA, ενώ το session είναι άδειο. 2: η Μαρία κάθεται στο ίδιο PC, όπου ο browser έχει ακόμα το AAA. 3: χωρίς changeSessionId, ο Tomcat γράφει user=maria στο session AAA. 4: ο επιτιθέμενος βάζει το AAA στον δικό του browser και μπαίνει ως maria χωρίς κωδικό. 5: με changeSessionId, το session κρατά τα attributes αλλά παίρνει νέο ID C71E και ο browser της Μαρίας νέο cookie. 6: το AAA δεν αντιστοιχεί πια σε κανένα session και ο επιτιθέμενος στέλνεται στο login](images/lab-auth-fixation-comic.svg)
+
+Το ίδιο, πιο τυπικά:
+
 ```mermaid
 sequenceDiagram
     participant A as Επιτιθέμενος
@@ -566,6 +589,8 @@ request.changeSessionId();     // ίδιο session, ίδια attributes, νέο 
 `http://localhost:8080/studentlab/students/delete`, και ο browser θα κολλήσει πάνω του το **δικό σας**
 `JSESSIONID`. Για τον server, το request είναι δικό σας.
 
+![Κόμικ σε 6 καρέ. 1: η Μαρία είναι συνδεδεμένη στο studentlab με cookie C71E. 2: σε άλλη καρτέλα ανοίγει το evil.com, που έχει ένα κουμπί «Κέρδισε iPad» το οποίο είναι κρυφή φόρμα POST στο /studentlab/students/delete με am=5. 3: χωρίς SameSite ο browser στέλνει μαζί το cookie C71E και ο Tomcat διαγράφει τον φοιτητή 5 ως maria. 4: ο φοιτητής χάθηκε, και ο επιτιθέμενος δεν χρειάστηκε ούτε κωδικό ούτε cookie. 5: με SameSite=Lax το POST από άλλο site φτάνει χωρίς cookie και ο Tomcat στέλνει τον ανώνυμο χρήστη στο login. 6: ένα link (GET) στέλνει το cookie, αλλά το /students/delete δέχεται μόνο POST και απαντά 405](images/lab-auth-csrf-comic.svg)
+
 Η ιδιότητα `SameSite` του cookie (που βάλαμε στο `web.xml`, ενότητα 5) λέει στον browser πότε **να μη** στέλνει το
 cookie, όταν το request ξεκινά από **άλλο** site:
 
@@ -577,7 +602,7 @@ cookie, όταν το request ξεκινά από **άλλο** site:
 
 Το `Lax` είναι η λογική ισορροπία, με μία προϋπόθεση: **κάθε αλλαγή** (εγγραφή, διαγραφή, logout) γίνεται με
 **POST**. Το `Lax` αφήνει να περάσουν τα GET από άλλα sites, οπότε αν η διαγραφή γινόταν με
-`<a href="/students/delete?id=5">`, ένα link στο `evil.com` θα αρκούσε. Γι' αυτό σε αυτό το lab όλα τα κουμπιά που
+`<a href="/students/delete?am=5">`, ένα link στο `evil.com` θα αρκούσε. Γι' αυτό σε αυτό το lab όλα τα κουμπιά που
 αλλάζουν κάτι είναι φόρμες POST.
 
 > **«Site» δεν σημαίνει ακριβώς «διεύθυνση».** Για το `SameSite`, δύο URLs είναι το ίδιο site αν έχουν το ίδιο
@@ -840,8 +865,9 @@ public class User implements Serializable {
 ```
 
 - **`implements Serializable`**: το `Serializable` δεν έχει καμία μέθοδο. Είναι ένα «σήμα» που λέει στη Java ότι
-  επιτρέπεται να μετατραπεί το αντικείμενο σε bytes και πίσω. Ο Tomcat το χρειάζεται για να σώσει τα sessions όταν
-  σταματά (3.4).
+  επιτρέπεται να μετατραπεί το αντικείμενο σε bytes και πίσω. Ο Tomcat το χρειάζεται αν τα sessions γράφονται σε
+  αρχείο ή σε βάση, ή μοιράζονται ανάμεσα σε servers (3.4). Στο lab δεν το κάνουμε, αλλά ό,τι μπαίνει σε session
+  καλό είναι να είναι `Serializable`.
 - **`isAdmin()`**: ένας getter για `boolean` μπορεί να λέγεται `isXxx()` αντί για `getXxx()`. Στο EL γράφουμε
   `${user.admin}` και καλείται η `isAdmin()`.
 - **`toString()`**: θα δούμε τον χρήστη να τυπώνεται σε logs και σελίδες. Προσέχουμε να **μην** περιέχει το hash.
@@ -2062,8 +2088,7 @@ public class SessionInfoController extends HttpServlet {
 | `ClassNotFoundException` / `NoClassDefFoundError: org/mindrot/jbcrypt/BCrypt` | Λείπει η dependency `jbcrypt` από το `pom.xml`, ή έχει `<scope>provided</scope>`, ή δεν έγινε Build μετά την αλλαγή του `pom.xml` (13). |
 | **405** στην «Αποσύνδεση» | Η φόρμα του `header.jspf` δεν έχει `method="post"`, ή γράψατε το logout ως `<a href>`. |
 | Η φόρμα δίνει **405** στο `/login` ή στο `/register` | Λείπει η `doPost` ή η `doGet` από τον controller, ή η υπογραφή της είναι λάθος (π.χ. `doPost(HttpServletRequest req)` χωρίς response). Βάλτε `@Override` για να το πιάνει ο compiler. |
-| Στο Output, στο stop: `NotSerializableException: ...User` | Η `User` δεν κάνει `implements Serializable` (ενότητα 12). Ο Tomcat δεν μπορεί να σώσει τα sessions. |
-| Στο Output, στο start: `InvalidClassException ... User; local class incompatible` | Αλλάξατε την κλάση `User` και ο Tomcat προσπάθησε να φορτώσει τα παλιά sessions. Αβλαβές: τα sessions χάνονται και ξανακάνετε login. |
+| Μετά από κάθε **Run** πρέπει να ξανακάνω login | Φυσιολογικό: τα sessions είναι μόνο στη μνήμη, και η αλλαγή σε κλάση Java κάνει reload την εφαρμογή (3.4). |
 | Ο διαχειριστής δεν βλέπει τα κουμπιά μετά το `UPDATE ... role = 'ADMIN'` | Το session κρατά τον χρήστη όπως ήταν στο login. Logout και login (20.1). |
 | Ως απλός χρήστης παίρνω 403 **παντού** | Το `AdminFilter` έχει mapping `/*`. Πρέπει μόνο τα URLs του διαχειριστή (20.3). |
 | Το φίλτρο τρέχει **δύο** φορές (διπλές γραμμές στο Output) | Το `AuthenticationFilter` έχει ακόμα `@WebFilter` **και** δήλωση στο `web.xml` (20.3). Σβήστε το annotation. |

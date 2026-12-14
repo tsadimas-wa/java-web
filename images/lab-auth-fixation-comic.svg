@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1330" width="1200" height="1330"
+     font-family="'Comic Neue', 'Comic Sans MS', 'Segoe Print', sans-serif">
+<title>Session fixation: γιατί το login χρειάζεται changeSessionId()</title>
+<defs>
+  <g id="person" stroke="#222" stroke-width="3" stroke-linecap="round" fill="none">
+    <circle cx="0" cy="-50" r="11" fill="#ffe0bd"/>
+    <line x1="0" y1="-39" x2="0" y2="-15"/><line x1="0" y1="-15" x2="-9" y2="0"/><line x1="0" y1="-15" x2="9" y2="0"/>
+    <line x1="0" y1="-32" x2="-12" y2="-22"/><line x1="0" y1="-32" x2="12" y2="-22"/>
+  </g>
+  <g id="attacker">
+    <use href="#person"/>
+    <rect x="-11" y="-55" width="22" height="7" fill="#222"/>
+    <circle cx="-5" cy="-51.5" r="1.8" fill="#fff"/><circle cx="5" cy="-51.5" r="1.8" fill="#fff"/>
+    <rect x="-16" y="-62" width="32" height="4" fill="#222"/><rect x="-10" y="-74" width="20" height="13" fill="#222"/>
+  </g>
+  <g id="maria">
+    <path d="M-14,-50 A14,14 0 0 1 14,-50 L15,-34 L-15,-34 Z" fill="#6b3e1f" stroke="#222" stroke-width="2"/>
+    <use href="#person"/>
+  </g>
+  <g id="cookie">
+    <circle r="19" fill="#d9a35b" stroke="#222" stroke-width="2"/>
+    <circle cx="-11" cy="-10" r="2.2" fill="#5a3a1a"/><circle cx="12" cy="-9" r="2.2" fill="#5a3a1a"/>
+    <circle cx="-8" cy="12" r="2.2" fill="#5a3a1a"/><circle cx="10" cy="11" r="2.2" fill="#5a3a1a"/>
+  </g>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+  </marker>
+</defs>
+<rect width="1200" height="1330" fill="#fff"/>
+<g transform="translate(10,10)">
+<rect x="0" y="40" width="580" height="330" fill="#e8f4fb"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">1. Ο επιτιθέμενος ανοίγει το login</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">Login</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ maria     ]</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ ••••••••  ]</text>
+</g>
+<use href="#attacker" x="95" y="368"/>
+<line x1="438" y1="262" x2="306" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">Set-Cookie</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#222">AAA → άδειο</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,200 107,200 95,296"/><rect x="14" y="120" width="250" height="82" rx="16"/></g>
+<rect x="84.5" y="198" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="146">Ο browser πήρε το cookie</text>
+<text x="28" y="168">JSESSIONID=AAA.</text>
+<text x="28" y="190">Το σημειώνω… και φεύγω!</text>
+</g>
+<g transform="translate(22,330) rotate(-6)"><rect x="0" y="0" width="46" height="32" fill="#f9e66a" stroke="#222" stroke-width="1.5"/><text x="23" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">AAA</text></g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Κοινόχρηστο PC του εργαστηρίου. Ο browser παίρνει session ID</text>
+<text x="14" y="416">(AAA). Το session είναι άδειο: κανείς δεν έχει κάνει login.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,10)">
+<rect x="0" y="40" width="580" height="330" fill="#e8f4fb"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">2. Η Μαρία κάθεται στο ίδιο PC</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">Login</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ maria     ]</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ ••••••••  ]</text>
+</g>
+<use href="#cookie" x="286" y="236"/>
+<text x="286" y="240" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<use href="#maria" x="95" y="368"/>
+<use href="#attacker" x="500" y="368"/>
+<g transform="translate(450,330) rotate(-6)"><rect x="0" y="0" width="46" height="32" fill="#f9e66a" stroke="#222" stroke-width="1.5"/><text x="23" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">AAA</text></g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,188 107,188 95,296"/><rect x="14" y="130" width="250" height="60" rx="16"/></g>
+<rect x="84.5" y="186" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="156">Ανοιχτό το login, τέλεια.</text>
+<text x="28" y="178">Βάζω τον κωδικό μου…</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="484,236 508,236 496,298"/><rect x="390" y="200" width="150" height="38" rx="16"/></g>
+<rect x="485.5" y="234" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="404" y="226">Περιμένω…</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Ο browser έχει ακόμα το cookie AAA. Η Μαρία δεν βλέπει</text>
+<text x="14" y="416">τίποτα ύποπτο: είναι η κανονική σελίδα login.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(10,450)">
+<rect x="0" y="40" width="580" height="330" fill="#fbeaea"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">3. Login χωρίς changeSessionId()</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">Login</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ maria     ]</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ ••••••••  ]</text>
+</g>
+<use href="#maria" x="95" y="368"/>
+<line x1="306" y1="262" x2="438" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">POST /login</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#c0392b">AAA → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,130 482,130 470,160"/><rect x="300" y="50" width="240" height="82" rx="16"/></g>
+<rect x="459.5" y="128" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="314" y="76">Σωστός κωδικός!</text>
+<text x="314" y="98">Στο session AAA γράφω</text>
+<text x="314" y="120">user = maria.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Το ID δεν αλλάζει. Το AAA, που το ξέρει ο επιτιθέμενος,</text>
+<text x="14" y="416">είναι πλέον το session ενός συνδεδεμένου χρήστη.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,450)">
+<rect x="0" y="40" width="580" height="330" fill="#fbeaea"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">4. Ο επιτιθέμενος μπαίνει ως maria</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">DevTools</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="12" fill="#222">JSESSIONID</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#222">= AAA</text>
+</g>
+<use href="#attacker" x="95" y="368"/>
+<line x1="306" y1="262" x2="438" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">GET /students</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#c0392b">AAA → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,198 107,198 95,296"/><rect x="14" y="140" width="200" height="60" rx="16"/></g>
+<rect x="84.5" y="196" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="166">Ούτε κωδικό</text>
+<text x="28" y="188">δεν χρειάστηκα!</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,122 482,122 470,160"/><rect x="330" y="64" width="200" height="60" rx="16"/></g>
+<rect x="459.5" y="120" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="344" y="90">Καλώς ήρθες,</text>
+<text x="344" y="112">maria!</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Βάζει το AAA στον δικό του browser και μπαίνει χωρίς κωδικό.</text>
+<text x="14" y="416">Αυτό είναι το <tspan font-weight="bold">session fixation</tspan>.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(10,890)">
+<rect x="0" y="40" width="580" height="330" fill="#eaf7ec"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">5. Login με changeSessionId()</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">Login</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ maria     ]</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="11" fill="#222">[ ••••••••  ]</text>
+</g>
+<use href="#maria" x="95" y="368"/>
+<line x1="306" y1="236" x2="438" y2="236" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="210" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">POST /login</text>
+<use href="#cookie" x="372.0" y="236"/>
+<text x="372.0" y="240" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<line x1="438" y1="300" x2="306" y2="300" stroke="#27ae60" stroke-width="2.5" marker-end="url(#arrow)"/>
+<use href="#cookie" x="372.0" y="300"/>
+<text x="372.0" y="304" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">C71E</text>
+<text x="372" y="334" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">Set-Cookie</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#888">AAA</text>
+<line x1="14" y1="96" x2="37.9" y2="96" stroke="#c0392b" stroke-width="2"/>
+<text x="16" y="122" font-size="12" font-family="monospace" fill="#27ae60">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,124 482,124 470,160"/><rect x="270" y="44" width="270" height="82" rx="16"/></g>
+<rect x="459.5" y="122" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="284" y="70">Σωστός κωδικός! Ίδιο session,</text>
+<text x="284" y="92">ίδια attributes, νέο ID: C71E.</text>
+<text x="284" y="114">Το AAA δεν ισχύει πια.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394"><tspan font-family="monospace" font-weight="bold">request.changeSessionId()</tspan>: τα attributes μένουν,</text>
+<text x="14" y="416">αλλάζει μόνο το ID, και ο browser παίρνει νέο cookie.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+<g transform="translate(610,890)">
+<rect x="0" y="40" width="580" height="330" fill="#eaf7ec"/>
+<text x="14" y="28" font-size="19" font-weight="bold" fill="#222">6. Το παλιό κλειδί δεν ανοίγει τίποτα</text>
+<g transform="translate(170,0)">
+<rect x="0" y="222" width="130" height="88" rx="4" fill="#dfe9f3" stroke="#222" stroke-width="3"/><rect x="55" y="310" width="20" height="20" fill="#888" stroke="#222" stroke-width="2"/><rect x="-40" y="330" width="210" height="10" fill="#8b5a2b" stroke="#222" stroke-width="2"/><line x1="-30" y1="340" x2="-30" y2="370" stroke="#222" stroke-width="3"/><line x1="160" y1="340" x2="160" y2="370" stroke="#222" stroke-width="3"/>
+<text x="65" y="244" text-anchor="middle" font-weight="bold" font-size="13" fill="#222">DevTools</text>
+<text x="65" y="263" text-anchor="middle" font-family="monospace" font-size="12" fill="#222">JSESSIONID</text>
+<text x="65" y="282" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#222">= AAA</text>
+</g>
+<use href="#attacker" x="95" y="368"/>
+<line x1="306" y1="262" x2="438" y2="262" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="372.0" y="236" text-anchor="middle" font-size="13" font-family="monospace" fill="#222">GET /students</text>
+<use href="#cookie" x="372.0" y="262"/>
+<text x="372.0" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">AAA</text>
+<g transform="translate(440,180)">
+<polygon points="8,2 22,-22 36,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><polygon points="84,2 98,-22 112,2" fill="#5c6b80" stroke="#222" stroke-width="3" stroke-linejoin="round"/><rect x="0" y="0" width="120" height="190" fill="#5c6b80" stroke="#222" stroke-width="3"/><circle cx="42" cy="18" r="4" fill="#f4d35e"/><circle cx="78" cy="18" r="4" fill="#f4d35e"/><text x="60" y="44" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">Tomcat</text><rect x="10" y="56" width="100" height="120" fill="#fff" stroke="#222" stroke-width="2"/><text x="60" y="74" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">sessions</text><line x1="10" y1="80" x2="110" y2="80" stroke="#222" stroke-width="1.5"/>
+<text x="16" y="100" font-size="12" font-family="monospace" fill="#888">AAA</text>
+<line x1="14" y1="96" x2="37.9" y2="96" stroke="#c0392b" stroke-width="2"/>
+<text x="16" y="122" font-size="12" font-family="monospace" fill="#27ae60">C71E → maria</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="83,216 107,216 95,296"/><rect x="14" y="180" width="120" height="38" rx="16"/></g>
+<rect x="84.5" y="214" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="28" y="206">Ωχ…</text>
+</g>
+<g fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"><polygon points="458,108 482,108 470,160"/><rect x="290" y="50" width="250" height="60" rx="16"/></g>
+<rect x="459.5" y="106" width="21" height="6" fill="#fff"/>
+<g font-size="15" fill="#222">
+<text x="304" y="76">AAA; Δεν σε ξέρω.</text>
+<text x="304" y="98">Πήγαινε στο login.</text>
+</g>
+<rect x="0" y="370" width="580" height="60" fill="#fff8dc" stroke="#222" stroke-width="2"/>
+<g font-size="15" fill="#222">
+<text x="14" y="394">Το AAA δεν αντιστοιχεί σε κανένα session. Ο επιτιθέμενος</text>
+<text x="14" y="416">είναι ανώνυμος, και το φίλτρο τον στέλνει στο login.</text>
+</g>
+<rect x="0" y="0" width="580" height="430" rx="6" fill="none" stroke="#222" stroke-width="3"/>
+</g>
+</svg>
