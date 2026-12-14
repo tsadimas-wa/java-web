@@ -366,7 +366,16 @@ session scope» σημαίνει απλώς «έγινε `session.setAttribute("
 | **application** (`ServletContext`) | όσο τρέχει η εφαρμογή | **όλοι** οι χρήστες | `getServletContext().setAttribute(...)` | `${applicationScope.x}` |
 
 > Υπάρχει κι ένα τέταρτο, μικρότερο από όλα, το **page** scope: ζει μόνο όσο εκτελείται **μία** JSP (εκεί μπαίνει,
-> π.χ., η μεταβλητή ενός `<c:forEach var="s">`). Από τον controller δεν το βλέπουμε ποτέ.
+> π.χ., η μεταβλητή ενός `<c:forEach var="s">`). Από τον controller δεν το βλέπουμε ποτέ. Στο EL γράφεται
+> `${pageScope.x}`.
+
+> **Τα `requestScope`, `sessionScope`, `applicationScope` (και `pageScope`)** είναι **implicit objects** του EL:
+> υπάρχουν σε κάθε JSP χωρίς δήλωση και χωρίς taglib. Το καθένα είναι ένα `Map` με τα attributes του αντίστοιχου
+> scope, οπότε το `${sessionScope.user}` είναι το ίδιο με το `session.getAttribute("user")`. Αν το όνομα έχει τελεία
+> ή παύλα, γράφουμε `${requestScope['my.attr']}`. Στην ίδια οικογένεια ανήκουν και άλλα που ήδη χρησιμοποιούμε:
+> `${param.am}` (παράμετροι του request), `${cookie.theme.value}` ([2.2](#22-cookies-στη-java)),
+> `${header['User-Agent']}` (headers), `${initParam.x}` (`<context-param>` του web.xml) και
+> `${pageContext.request.contextPath}` (τα ίδια τα αντικείμενα της σελίδας).
 
 Αφού το scope είναι απλώς «σε ποιο Map», το **ίδιο** όνομα μπορεί να υπάρχει σε δύο scopes ταυτόχρονα, με
 διαφορετικές τιμές. Όταν μια JSP γράφει σκέτο `${user}`, χωρίς να πει scope, το EL ψάχνει από το μικρότερο στο
