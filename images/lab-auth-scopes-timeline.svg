@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" width="1100" height="520" font-family="'Segoe UI', 'Noto Sans', 'DejaVu Sans', Arial, sans-serif">
+<title>Πόσο ζουν τα request, session και ServletContext: η εφαρμογή ζει από το deploy ως το undeploy, ένα session ανά browser από το πρώτο request ως το logout ή το timeout, ένα request λίγα ms</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><pattern id="idle" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#d6eaf8"/><line x1="0" y1="0" x2="0" y2="8" stroke="#2471a3" stroke-width="2" opacity=".45"/></pattern></defs>
+<rect width="1100" height="520" fill="#fff"/>
+<line x1="250" y1="40" x2="1080" y2="40" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<text x="655.0" y="30" font-size="13" fill="#555" text-anchor="middle" font-weight="normal" >χρόνος →</text>
+<line x1="250" y1="34" x2="250" y2="46" stroke="#555" stroke-width="2"/>
+<text x="250" y="30" font-size="13" fill="#555" text-anchor="start" font-weight="normal" >deploy / start</text>
+<line x1="1060" y1="34" x2="1060" y2="46" stroke="#555" stroke-width="2"/>
+<text x="1060" y="30" font-size="13" fill="#555" text-anchor="end" font-weight="normal" >undeploy / stop</text>
+<rect x="10" y="60" width="1080" height="70" rx="8" fill="#efe6f2" opacity=".35"/>
+<rect x="10" y="60" width="6" height="70" rx="3" fill="#7a4f86"/>
+<text x="28" y="84" font-size="18" fill="#7a4f86" text-anchor="start" font-weight="bold" >application</text>
+<text x="28" y="104" font-size="13" fill="#333" text-anchor="start" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >ServletContext</text>
+<text x="28" y="122" font-size="13" fill="#555" text-anchor="start" font-weight="normal" >μία για όλη την εφαρμογή</text>
+<rect x="10" y="148" width="1080" height="106" rx="8" fill="#d6eaf8" opacity=".35"/>
+<rect x="10" y="148" width="6" height="106" rx="3" fill="#2471a3"/>
+<text x="28" y="172" font-size="18" fill="#2471a3" text-anchor="start" font-weight="bold" >session</text>
+<text x="28" y="192" font-size="13" fill="#333" text-anchor="start" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >HttpSession</text>
+<text x="28" y="210" font-size="13" fill="#555" text-anchor="start" font-weight="normal" >ένα ανά browser</text>
+<rect x="10" y="272" width="1080" height="106" rx="8" fill="#fdebd0" opacity=".35"/>
+<rect x="10" y="272" width="6" height="106" rx="3" fill="#d35400"/>
+<text x="28" y="296" font-size="18" fill="#d35400" text-anchor="start" font-weight="bold" >request</text>
+<text x="28" y="316" font-size="13" fill="#333" text-anchor="start" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >HttpServletRequest</text>
+<text x="28" y="334" font-size="13" fill="#555" text-anchor="start" font-weight="normal" >ένα ανά request</text>
+<rect x="250" y="76" width="810" height="38" rx="6" fill="#efe6f2" stroke="#7a4f86" stroke-width="2"/>
+<text x="655.0" y="100" font-size="14" fill="#222" text-anchor="middle" font-weight="normal" >ίδια attributes για <tspan font-weight="bold">όλους</tspan> τους χρήστες · <tspan font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">${applicationScope.x}</tspan></text>
+<text x="242" y="189" font-size="13" fill="#333" text-anchor="end" font-weight="normal" >Μαρία</text>
+<text x="242" y="233" font-size="13" fill="#333" text-anchor="end" font-weight="normal" >Νίκος</text>
+<rect x="300" y="170" width="396" height="28" rx="5" fill="#d6eaf8" stroke="#2471a3" stroke-width="2"/>
+<text x="310" y="189" font-size="13" fill="#222" text-anchor="start" font-weight="normal" >Chrome · <tspan font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">user = maria</tspan></text>
+<line x1="696" y1="164" x2="696" y2="204" stroke="#2471a3" stroke-width="3"/>
+<text x="704" y="189" font-size="13" fill="#2471a3" text-anchor="start" font-weight="bold" >logout → <tspan font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">invalidate()</tspan></text>
+<rect x="420" y="214" width="356" height="28" rx="5" fill="#d6eaf8" stroke="#2471a3" stroke-width="2"/>
+<rect x="776" y="214" width="214" height="28" fill="url(#idle)" stroke="#2471a3" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="430" y="233" font-size="13" fill="#222" text-anchor="start" font-weight="normal" >Firefox · <tspan font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">user = nikos</tspan></text>
+<text x="880.0" y="233" font-size="13" fill="#222" text-anchor="middle" font-weight="normal" >30′ χωρίς request</text>
+<line x1="990" y1="208" x2="990" y2="248" stroke="#2471a3" stroke-width="3"/>
+<text x="998" y="233" font-size="13" fill="#2471a3" text-anchor="start" font-weight="bold" >timeout</text>
+<text x="242" y="309" font-size="13" fill="#333" text-anchor="end" font-weight="normal" >Μαρία</text>
+<text x="242" y="353" font-size="13" fill="#333" text-anchor="end" font-weight="normal" >Νίκος</text>
+<rect x="300" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="340" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="410" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="470" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="560" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="630" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="690" y="290" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="420" y="334" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="480" y="334" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="600" y="334" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="700" y="334" width="6" height="28" rx="2" fill="#d35400"/>
+<rect x="770" y="334" width="6" height="28" rx="2" fill="#d35400"/>
+<path d="M468,320 L300,400 M478,320 L820,400" stroke="#d35400" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+<rect x="300" y="400" width="520" height="104" rx="8" fill="#fff" stroke="#d35400" stroke-width="2"/>
+<text x="314" y="422" font-size="14" fill="#d35400" text-anchor="start" font-weight="bold" >Ένα request, σε μεγέθυνση (λίγα ms):</text>
+<rect x="314" y="434" width="96" height="28" rx="5" fill="#fdebd0" stroke="#d35400" stroke-width="1.5"/>
+<text x="362.0" y="453" font-size="13" fill="#222" text-anchor="middle" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >controller</text>
+<line x1="412" y1="448" x2="430" y2="448" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="432" y="434" width="96" height="28" rx="5" fill="#fdebd0" stroke="#d35400" stroke-width="1.5"/>
+<text x="480.0" y="453" font-size="13" fill="#222" text-anchor="middle" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >forward</text>
+<line x1="530" y1="448" x2="548" y2="448" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="550" y="434" width="96" height="28" rx="5" fill="#fdebd0" stroke="#d35400" stroke-width="1.5"/>
+<text x="598.0" y="453" font-size="13" fill="#222" text-anchor="middle" font-weight="normal" font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace" >JSP</text>
+<line x1="648" y1="448" x2="666" y2="448" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="668" y="434" width="96" height="28" rx="5" fill="#fdebd0" stroke="#d35400" stroke-width="1.5"/>
+<text x="716.0" y="453" font-size="13" fill="#222" text-anchor="middle" font-weight="normal" >HTML</text>
+<text x="314" y="488" font-size="13" fill="#222" text-anchor="start" font-weight="normal" >το <tspan font-family="'JetBrains Mono', Consolas, 'DejaVu Sans Mono', monospace">request.setAttribute("students", …)</tspan> ζει μέχρι να φύγει η απάντηση</text>
+<text x="28" y="420" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >Κάθε request βρίσκει</text>
+<text x="28" y="438" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >το session του browser του</text>
+<text x="28" y="456" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >(cookie JSESSIONID).</text>
+<text x="28" y="482" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >Όλα τα sessions ζουν</text>
+<text x="28" y="500" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >μέσα στην εφαρμογή.</text>
+</svg>

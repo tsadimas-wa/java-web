@@ -338,6 +338,8 @@ sequenceDiagram
 
 ## 4. Request, session, application: πόσο ζει ένα attribute
 
+![Χρονοδιάγραμμα με τρεις ζώνες. Application (ServletContext): μία μπάρα από το deploy ως το undeploy, με τα ίδια attributes για όλους τους χρήστες. Session (HttpSession): ένα ανά browser. Το session της Μαρίας (Chrome, user = maria) ξεκινά στο πρώτο της request και τελειώνει με logout και invalidate(). Του Νίκου (Firefox, user = nikos) τελειώνει με timeout μετά από 30 λεπτά χωρίς request. Request (HttpServletRequest): πολλά σύντομα requests μέσα σε κάθε session. Μεγέθυνση ενός request: controller, forward, JSP, HTML, σε λίγα ms. Ό,τι μπήκε με request.setAttribute ζει μέχρι να φύγει η απάντηση](images/lab-auth-scopes-timeline.svg)
+
 Έχουμε ήδη χρησιμοποιήσει το `request.setAttribute(...)` για να δώσει ο controller δεδομένα στη JSP. Στην ενότητα 3
 είδαμε ότι και το session έχει `setAttribute(...)`. Δεν είναι σύμπτωση: η Java έχει **τρία** αντικείμενα που
 κρατούν attributes, και όλα έχουν τις **ίδιες** μεθόδους:
