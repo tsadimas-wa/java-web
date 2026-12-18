@@ -46,7 +46,7 @@
   και με λίγη JavaScript (`fetch`) ζητά δεδομένα σε JSON από το `/api`. Σε κάθε request στέλνει το cookie
   `JSESSIONID`, ώστε ο server να ξέρει ποιος είναι.
 - **Tomcat.** Εδώ τρέχει η εφαρμογή σας, ως ένα αρχείο `.war`. Κάθε request περνά **πρώτα** από τα φίλτρα (είναι
-  συνδεδεμένος; είναι ADMIN;). Μετά:
+  συνδεδεμένος; είναι ADMIN;), που αφήνουν το δημόσιο `/api` να περάσει χωρίς login. Μετά:
   - οι σελίδες πηγαίνουν σε έναν **controller**, που καλεί ένα repository και κάνει `forward` σε μια **JSP** για
     να φτιαχτεί το HTML,
   - τα `/api/*` πηγαίνουν σε ένα **REST resource**, που καλεί ένα repository και επιστρέφει **JSON**.
@@ -159,7 +159,7 @@
 | `GET /api/rooms/{id}` | μία αίθουσα, ή **404** με μήνυμα λάθους σε JSON | όλοι |
 | `GET /api/rooms/{id}/bookings?date=2027-01-15` | οι κλεισμένες ώρες της αίθουσας εκείνη την ημέρα (μόνο οι μη ακυρωμένες κρατήσεις): **μόνο** ώρα έναρξης και λήξης | η σελίδα της κράτησης (Α3), η οθόνη της αίθουσας |
 | `GET /api/rooms/available?date=2027-01-15&start=10&end=12&capacity=20` | οι αίθουσες που είναι **ελεύθερες** σε **όλο** το διάστημα και έχουν **τουλάχιστον** τόσες θέσεις (το `capacity` είναι προαιρετικό) | η εφαρμογή κινητού, η γραμματεία |
-| `GET /api/rooms/{id}/status` | η κατάσταση της αίθουσας **τώρα**: ελεύθερη ή κλεισμένη, και **μέχρι πότε** | η οθόνη της αίθουσας |
+| `GET /api/rooms/{id}/status` | η κατάσταση της αίθουσας **τώρα** (ελεύθερη, κρατημένη ή εκτός ωραρίου) και **μέχρι πότε** | η οθόνη της αίθουσας |
 
 Οι τιμές του `type` είναι αυτές που έχετε στη βάση σας. Τις γράφετε στην αναφορά.
 
@@ -189,15 +189,20 @@
 | `BUSY` | μια κράτηση «πιάνει» την τρέχουσα ώρα (`start <= ώρα < end`) | πότε ελευθερώνεται η αίθουσα |
 | `CLOSED` | εκτός ωραρίου (πριν τις 8 ή από τις 21 και μετά) | `null` |
 
+Για την αίθουσα του παραδείγματος του `/bookings` (κρατήσεις 10–12 και 14–15), στις 11:
+
 ```json
-{ "roomId": 3, "code": "Κ16.101", "date": "2027-01-15", "hour": 11, "state": "BUSY", "until": 14 }
+{ "roomId": 3, "code": "Κ16.101", "date": "2027-01-15", "hour": 11, "state": "BUSY", "until": 12 }
 ```
+
+Στις 13 η ίδια αίθουσα είναι `FREE` με `until: 14`, και στις 15 είναι `FREE` με `until: 21`.
 
 - Με ολόκληρες ώρες, η «τρέχουσα ώρα» είναι η ώρα χωρίς τα λεπτά: στις 11:40 είναι το `11`.
 - Προσοχή στις **κολλητές** κρατήσεις: αν η αίθουσα έχει κράτηση 10–12 και αμέσως μετά 12–14, τότε στις 11 είναι
   `BUSY` με `until: 14`, όχι `12`.
 - Για να μπορείτε να το δοκιμάσετε χωρίς να περιμένετε τη σωστή ώρα, το endpoint δέχεται **προαιρετικά**
-  `?date=2027-01-15&hour=11`, και τότε απαντά για εκείνη τη στιγμή αντί για τώρα. Λάθος τιμές δίνουν **400**.
+  `?date=2027-01-15&hour=11`, και τότε απαντά για εκείνη τη στιγμή αντί για τώρα. Δίνετε **και τα δύο ή κανένα**·
+  αν λείπει το ένα, ή αν κάποιο είναι λάθος (π.χ. `hour=25`), η απάντηση είναι **400**.
 
 **Για όλα τα endpoints:**
 
@@ -205,6 +210,9 @@
   [προαιρετική επέκταση](#προαιρετικά-ώρες-με-λεπτά), οι ώρες γίνονται κι αυτές strings, π.χ. `"10:30"`.)
 - Λάθος παράμετρος (π.χ. `?date=abc`) δίνει **400**, και αίθουσα που δεν υπάρχει δίνει **404**. Και στις δύο
   περιπτώσεις η απάντηση είναι ένα μήνυμα λάθους σε JSON, όχι σελίδα HTML του Tomcat.
+- Προσοχή: αν γράψετε `@QueryParam("start") int start` και έρθει `?start=abc`, το Jersey απαντά μόνο του **404**,
+  όχι 400. Πάρτε τις παραμέτρους του query ως `String`, μετατρέψτε τις εσείς (`Integer.parseInt`,
+  `LocalDate.parse`) και, αν αποτύχει η μετατροπή, επιστρέψτε 400.
 - Στο Jersey, ένα `@Path("available")` κερδίζει το `@Path("{id}")`, οπότε το `/api/rooms/available` **δεν** πηγαίνει
   στη μέθοδο του `{id}`.
 - Το API είναι μέρος της **ίδιας** εφαρμογής (ίδιο `.war`), όχι ξεχωριστό project.
@@ -225,8 +233,8 @@
 - **JDBC:** `ps.setObject(i, localTime)` και `rs.getObject("start_time", LocalTime.class)`, όπως με το `LocalDate` στο
   [lab-rest.md §18](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#18-τα-repositories).
 - **API:** οι παράμετροι `start` και `end` του `/api/rooms/available` γίνονται κι αυτές ώρες, π.χ.
-  `start=10:30&end=11:45`. Στο `/status` το `hour` γίνεται `time` (π.χ. `time=11:40`), και η «τρέχουσα ώρα» είναι
-  πια η ακριβής ώρα.
+  `start=10:30&end=11:45`. Στο `/status` το `hour` γίνεται `time`, και ως παράμετρος (π.χ. `time=11:40`) και στο
+  JSON, και η «τρέχουσα ώρα» είναι πια η ακριβής ώρα.
 - **JSON:** με τον `JavaTimeModule` του Jackson
   ([lab-rest.md §17](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#17-τα-records-και-το-json)), ένα
   `LocalTime` γράφεται ως `"10:30"`.
@@ -254,8 +262,7 @@
 3. **Τ3. Sessions, authentication και ασφάλεια.**
    - Κωδικοί **μόνο** ως hash με salt (bcrypt ή PBKDF2). **Ποτέ** σε απλό κείμενο ή με `SHA2()` της βάσης.
    - Έλεγχος πρόσβασης με **φίλτρα**: ένα για το login (όλες οι σελίδες εκτός από αρχική, login, εγγραφή και το
-     δημόσιο `/api/*`) και ένα για
-     τον ρόλο ADMIN. Όχι επανάληψη του ίδιου ελέγχου σε κάθε controller.
+     δημόσιο `/api/*`) και ένα για τον ρόλο ADMIN. Όχι επανάληψη του ίδιου ελέγχου σε κάθε controller.
    - Νέο session ID μετά το login (`changeSessionId()`), `HttpOnly` και `SameSite=Lax` στο cookie.
    - Κάθε αλλαγή (εγγραφή, κράτηση, ακύρωση, διαγραφή, logout) **μόνο** με **POST**.
    - Κάθε τιμή που έγραψε χρήστης εμφανίζεται με `<c:out>` (ή `${fn:escapeXml(...)}`).
@@ -289,6 +296,7 @@
 | Ρόλοι και 403 | [lab-sessions-auth.md §20](https://github.com/tsadimas-wa/java-web/blob/main/lab-sessions-auth.md#20-επέκταση-ρόλοι-και-403) |
 | Ασφάλεια: XSS, CSRF, session fixation | [lab-sessions-auth.md §7](https://github.com/tsadimas-wa/java-web/blob/main/lab-sessions-auth.md#7-τι-μπορεί-να-πάει-στραβά-ασφάλεια) |
 | Jersey: ενεργοποίηση και resources | [lab-rest.md §8](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#8-web-services-στη-java-jakarta-rest-και-jersey), [§16](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#16-ενεργοποίηση-του-jersey-libraryapplication), [§20](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#20-το-πρώτο-resource-get-βιβλίων) |
+| Παράμετροι στο URL (`@PathParam`, `@QueryParam`) | [lab-rest.md §8.4](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#84-τα-βασικά-annotations) |
 | JSON με Jackson | [lab-rest.md §9](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#9-από-java-σε-json-και-πίσω-jackson) |
 | Κωδικοί απάντησης (400, 404) και λάθη σε JSON | [lab-rest.md §5](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#5-οι-κωδικοί-απάντησης-σε-ένα-api), [§19](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#19-λάθη-σε-json) |
 | `fetch` από μια σελίδα | [lab-rest.md §30](https://github.com/tsadimas-wa/java-web/blob/main/lab-rest.md#30-η-λίστα-των-βιβλίων-με-fetch) |
