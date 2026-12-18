@@ -209,6 +209,16 @@
 | `GET /api/rooms` | [...] | 200 |
 | `GET /api/rooms/{id}` | [...] | 200, 404 |
 | `GET /api/rooms/{id}/bookings?date=...` | [...] | 200, 400, [...] |
+| `GET /api/rooms/available?date=...&start=...&end=...&capacity=...` | [...] | 200, 400 |
+| `GET /api/rooms/{id}/status` | [...] | 200, 400, 404 |
+
+**Τιμές του `type`:** [...]
+
+**Το `SELECT` των ελεύθερων αιθουσών:**
+
+```sql
+[το SELECT σας]
+```
 
 > Για κάθε endpoint, ένα παράδειγμα κλήσης και απάντησης: από `curl`, από τον browser ή από το Postman.
 

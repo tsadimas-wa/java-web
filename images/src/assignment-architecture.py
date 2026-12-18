@@ -51,7 +51,7 @@ def label(x, y, s, color, size=12.5, anchor='middle', w='bold'):
 
 # ---- Επικεφαλίδες ζωνών
 t(20, 34, 'Η αρχιτεκτονική της εφαρμογής: τι τρέχει πού', 19, '#222', 'bold')
-for x, s in [(20, 'ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ΤΟΥ ΧΡΗΣΤΗ'), (330, 'ΣΤΟΝ SERVER'), (945, 'ΣΤΗ ΒΑΣΗ ΔΕΔΟΜΕΝΩΝ')]:
+for x, s in [(20, 'ΣΤΟΝ ΥΠΟΛΟΓΙΣΤΗ ΤΟΥ ΧΡΗΣΤΗ'), (330, 'ΣΤΟΝ SERVER'), (945, 'ΣΕ ΑΛΛΑ ΣΥΣΤΗΜΑΤΑ')]:
     t(x, 70, s, 13.5, GREY, 'bold')
 for x in (290, 905):
     o.append(f'<line x1="{x}" y1="56" x2="{x}" y2="720" stroke="#ddd" stroke-width="2" stroke-dasharray="4 6"/>')
@@ -91,7 +91,7 @@ CB, CBW = 533, 137     # Controllers
 CC, CCW = 685, 145     # REST
 
 box(CA, 160, CC + CCW - CA, 58, PURPLE, 'Φίλτρα (Filters)',
-    [('AuthenticationFilter: login;  AdminFilter: ρόλος ADMIN, αλλιώς 403', False)])
+    [('AuthenticationFilter: login (όχι για /api);  AdminFilter: ADMIN, αλλιώς 403', False)])
 box(CB, 262, CBW, 96, BLUE, 'Controllers',
     [('Servlets', False), ('/rooms /bookings', True), ('/login /admin/…', True)])
 box(CC, 262, CCW, 96, ORANGE, 'REST resources',
@@ -111,8 +111,15 @@ box(CA, 512, CAW, 70, GREY, 'context.xml',
 box(WX, 638, WW, 64, PURPLE, 'HttpSession (στη μνήμη του Tomcat)',
     [('ένα ανά browser · κρατά τον συνδεδεμένο χρήστη (user)', False)], fill='#7d3c9810')
 
+# ---- Εξωτερικά συστήματα
+EX, EY, EW, EH = 945, 130, 240, 120
+box(EX, EY, EW, EH, ORANGE, 'Εξωτερικά συστήματα',
+    [('οθόνη αίθουσας, app κινητού,', False), ('γραμματεία, curl / Postman', False),
+     ('χωρίς login, χωρίς cookie', False)])
+
 # ---- Βάση
 DX, DY, DW, DH = 945, 300, 240, 290
+t(DX, DY - 14, 'ΣΤΗ ΒΑΣΗ ΔΕΔΟΜΕΝΩΝ', 13.5, GREY, 'bold')
 o.append(f'<rect x="{DX}" y="{DY}" width="{DW}" height="{DH}" rx="10" fill="#fafafa" stroke="{GREY}" '
          f'stroke-width="2"/>')
 t(DX + DW / 2, DY + 26, 'MySQL server', 15, '#222', 'bold', anchor='middle')
@@ -139,6 +146,11 @@ arrow([(BX + BW, 300), (272, 300), (272, 210), (CA, 210)], ORANGE, both=True)
 label(280, 244, 'fetch /api', ORANGE, 11, anchor='start')
 label(280, 259, '⇄ JSON', ORANGE, 11, anchor='start')
 
+# εξωτερικά συστήματα → φίλτρα (μόνο /api)
+arrow([(EX, 190), (CC + CCW, 190)], ORANGE, both=True)
+label((CC + CCW + EX) / 2, 176, 'GET /api', ORANGE, 11)
+label((CC + CCW + EX) / 2, 208, '⇄ JSON', ORANGE, 11)
+
 # ---- Βέλη μέσα στο war
 arrow([(CB + CBW / 2, 218), (CB + CBW / 2, 262)], PURPLE)
 arrow([(CC + CCW / 2, 218), (CC + CCW / 2, 262)], PURPLE)
@@ -163,7 +175,7 @@ label((CC + CCW + DX) / 2 + 2, 452, 'PreparedStatement', GREEN, 10.5, w='normal'
 
 W, H = 1205, 740
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{SANS}">
-  <title>Αρχιτεκτονική: ο browser στέλνει requests στον Tomcat. Μέσα στην εφαρμογή, τα φίλτρα ελέγχουν το login, οι controllers και τα REST resources καλούν τα repositories, που μιλούν με τη MySQL μέσω JDBC. Οι JSP φτιάχνουν HTML, τα REST resources JSON. Το session κρατά τον συνδεδεμένο χρήστη.</title>
+  <title>Αρχιτεκτονική: ο browser στέλνει requests στον Tomcat, και τα εξωτερικά συστήματα καλούν το /api χωρίς login. Μέσα στην εφαρμογή, τα φίλτρα ελέγχουν το login, οι controllers και τα REST resources καλούν τα repositories, που μιλούν με τη MySQL μέσω JDBC. Οι JSP φτιάχνουν HTML, τα REST resources JSON. Το session κρατά τον συνδεδεμένο χρήστη.</title>
   <defs>''' + ''.join(
     f'<marker id="a{c.lstrip("#")}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
     f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>'
